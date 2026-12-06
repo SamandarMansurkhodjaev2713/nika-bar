@@ -68,14 +68,22 @@
   var FOAM_RASP = { r: 244, g: 170, b: 196 };
   var DYE = hex2rgb("#1F4BFF");
 
+  function satOf(c) { var mx = Math.max(c.r, c.g, c.b), mn = Math.min(c.r, c.g, c.b); return mx ? (mx - mn) / mx : 0; }
+  /* цвет готового напитка: тон задают окрашенные ингредиенты, прозрачные (вода, тоник, джин) только разбавляют */
   function drinkColor(item) {
     if (item.tea) return hex2rgb(item.color);
+    var tot = 0, clear = 0;
     var parts = item.ing.filter(function (e) { return !isFoam(e.k); })
-      .map(function (e) { return { c: hex2rgb(N.ING[e.k].c), w: weightOf(e, item) }; })
+      .map(function (e) {
+        var c = hex2rgb(N.ING[e.k].c), w = weightOf(e, item), sa = satOf(c);
+        tot += w; clear += w * (1 - Math.min(1, sa * 2.2));
+        return { c: c, w: w * (0.1 + sa * sa * 2.4 + sa * 0.4) };
+      })
       .filter(function (p) { return p.w > 0; });
     var c = mixC(parts);
+    if (tot) c = lighten(c, Math.min(0.3, clear / tot * 0.34));
     if (item.keys.indexOf("blueDye") >= 0) c = lerpC(c, DYE, 0.62);
-    return vivid(c, 1.3);
+    return vivid(c, 1.25);
   }
   function foamInfo(item) {
     if (item.tea) return { f: 0 };

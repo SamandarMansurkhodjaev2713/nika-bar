@@ -7,6 +7,7 @@
 
   var app = { lang: Store.d.lang === "uz" ? "uz" : "ru", session: null, q: null, result: null, stages: [], sheet: null, modal: null, bstage: null, sheetStage: null, studyStage: null, liveT: null, liveIdx: 0, liveItem: null, bpending: 0 };
   Snd.on = Store.d.sound !== false;
+  N.app = app;
   var STAGE_VB = "0 -24 240 324";
 
   /* ---------------- помощники ---------------- */
@@ -280,10 +281,11 @@
       '<section class="sec-hero"><h1 class="d-l"><span class="ln"><span>' + esc(L(s)) + "</span></span></h1>" +
       '<p class="sec-desc reveal" style="--i:1">' + esc(L(s.desc)) + '</p><div class="niche reveal" style="--i:2">' + G.mini(hero) + "</div>" +
       '<div class="sec-prog reveal" style="--i:3"><div class="row"><span>' + esc(t("progress")) + "</span><b>" + esc(t("ofN", ss.mastered, ss.total)) + "</b></div>" + segs(s.items) + "</div></section>";
+    var fresh = N.SEC[id].items.some(function (it) { return !(Store.d.items[it.id] && Store.d.items[it.id].t); });
     h += '<div class="sec-layout"><div><div class="modes">' +
       modeBtn("study", id, "cards", t("study"), t("studyDesc"), null, 4) +
-      (hb ? modeBtn("build", id, "martini", t("build"), t("buildDesc"), B["build:" + id], 5, true) : "") +
-      modeBtn("train", id, "flask", t("train"), t("trainDesc"), B["train:" + id], 6, !hb) +
+      modeBtn("train", id, "flask", t("train"), t(fresh ? "trainDescNew" : "trainDesc"), B["train:" + id], 5, fresh || !hb) +
+      (hb ? modeBtn("build", id, "martini", t("build"), t("buildDesc"), B["build:" + id], 6, !fresh) : "") +
       modeBtn("exam", id, "seal", t("exam"), t("examDesc"), B["exam:" + id], 7) + "</div>";
     h += '<details class="cheat reveal" style="--i:8"><summary><span><b>' + esc(t("cheat")) + "</b><small>" + esc(t("cheatHint")) + "</small></span>" + I("caretDown") + "</summary><ul>" +
       N.CHEAT[id].map(function (p) { return "<li>" + esc(L(p)) + "</li>"; }).join("") + "</ul></details></div>";
