@@ -55,8 +55,9 @@
   function bodyOpacity(col, cloud) {
     var mx = Math.max(col.r, col.g, col.b), mn = Math.min(col.r, col.g, col.b), sat = mx ? (mx - mn) / mx : 0;
     var k = Math.max(clamp(cloud * 2.6, 0, 1), clamp((sat - 0.08) * 3, 0, 1), clamp((150 - mx) / 90, 0, 1));
-    return 0.4 + 0.6 * k;
+    return 0.2 + 0.8 * k;
   }
+  function surfOpacity(bo) { return 0.3 + 0.68 * clamp((bo - 0.2) / 0.8, 0, 1); }
   function cloudOf(item) {
     if (item.tea) return 0.3;
     var tot = 0, c = 0;
@@ -72,12 +73,21 @@
   /* цвет готового напитка: тон задают окрашенные ингредиенты, прозрачные (вода, тоник, джин) только разбавляют */
   function drinkColor(item) {
     if (item.tea) return hex2rgb(item.color);
+    if (item.gl === "latte") {
+      var lc = { r: 190, g: 142, b: 98 }, fl = null, fs = 0.16;
+      item.ing.forEach(function (e) {
+        var ig = N.ING[e.k], cc = hex2rgb(ig.c), sv = satOf(cc);
+        if (ig.kind !== "coffee" && ig.kind !== "milk" && ig.kind !== "garnish" && sv > fs) { fs = sv; fl = cc; }
+      });
+      return vivid(fl ? lerpC(lc, fl, 0.26) : lc, 1.12);
+    }
     var tot = 0, clear = 0;
     var parts = item.ing.filter(function (e) { return !isFoam(e.k); })
       .map(function (e) {
-        var c = hex2rgb(N.ING[e.k].c), w = weightOf(e, item), sa = satOf(c);
-        tot += w; clear += w * (1 - Math.min(1, sa * 2.2));
-        return { c: c, w: w * (0.1 + sa * sa * 2.4 + sa * 0.4) };
+        var c = hex2rgb(N.ING[e.k].c), w = weightOf(e, item), sa = satOf(c), kd = N.ING[e.k].kind;
+        var opq = kd === "milk" ? 1 : kd === "puree" || kd === "juice" ? 0.5 : 0;
+        tot += w; clear += w * (1 - Math.min(1, sa * 2.2)) * (1 - opq);
+        return { c: c, w: w * Math.max(0.1 + sa * sa * 2.4 + sa * 0.4, opq * 0.9) };
       })
       .filter(function (p) { return p.w > 0; });
     var c = mixC(parts);
@@ -104,7 +114,7 @@
     wine: { prof: [[60, 40], [72, 44], [86, 48], [102, 51], [118, 51], [134, 48], [148, 42], [160, 33], [170, 22], [176, 10], [178, 0]], t: 2, top: 82, stem: { y1: 262, w: 4.4 }, foot: { y: 265, rx: 42 } },
     flute: { prof: [[46, 22], [60, 22], [80, 22.5], [100, 22], [120, 21], [140, 19], [158, 15], [172, 10], [182, 5], [187, 0]], t: 1.8, top: 58, stem: { y1: 262, w: 3.6 }, foot: { y: 265, rx: 30 } },
     rocks: { prof: [[150, 55], [200, 52], [250, 49]], t: 2.8, top: 162, base: 266, ice: 3, cut: true },
-    highball: { prof: [[66, 38], [160, 36], [252, 34]], t: 2.2, top: 78, base: 266, ice: 5 },
+    highball: { prof: [[66, 38], [160, 36], [252, 34]], t: 2.2, top: 78, base: 266, ice: 8 },
     skyphos: { prof: [[122, 60], [134, 60], [150, 58], [168, 53], [186, 45], [202, 34], [214, 21], [221, 8], [223, 0]], t: 2.4, top: 132, stem: { y1: 252, w: 13 }, foot: { y: 256, rx: 36 }, band: [146, 156],
       handles: [[[62, 136], [40, 128], [30, 142], [42, 151], [50, 157], [60, 156], [66, 152]]] },
     amphora: { prof: [[66, 17], [78, 16], [90, 16], [100, 19], [108, 28], [116, 40], [126, 50], [140, 55], [158, 54], [176, 47], [194, 36], [210, 24], [224, 12], [234, 4], [237, 0]], t: 2.2, top: 104, stem: { y1: 258, w: 8 }, foot: { y: 261, rx: 24 }, lip: true,
@@ -240,15 +250,16 @@
     var n = g.ice || (item && item.id === "aperol" ? 3 : 0);
     if (!n) return [];
     var cubes = [], w = g.flat ? g.rb : 30;
-    var s = g.ice === 3 ? 30 : g.ice === 5 ? 25 : 21;
-    var cols = g.ice === 5 ? [-13, 12] : g.ice === 3 ? [-15, 14] : [-12, 11];
+    var s = g.ice === 3 ? 30 : g.ice >= 5 ? 25 : 21;
+    var cols = g.ice >= 5 ? [-13, 12] : g.ice === 3 ? [-15, 14] : [-12, 11];
+    var JIT = [0, 5, -4, 3];
     var bottom = g.flat ? g.bot : rAt(g, 160) ? 172 : g.bot;
     if (!g.flat) bottom = g.top + (g.bot - g.top) * 0.62;
     for (var i = 0; i < n; i++) {
-      var col = cols[i % 2] + (i > 1 ? (i % 2 ? -5 : 5) : 0);
       var row = Math.floor(i / 2);
+      var col = cols[i % 2] + JIT[row % 4] * (i % 2 ? -1 : 1);
       var rest = bottom - s / 2 - 1 - row * s * 0.86 - (i % 2 ? 3 : 0);
-      cubes.push({ x: 120 + col * Math.min(1, w / 34), s: s, rest: rest, rot: (i * 37 % 24) - 12, ph: i * 1.7 });
+      cubes.push({ x: 120 + col * Math.min(1, w / 34), s: s * (1 - (i * 7 % 3) * 0.05), rest: rest, rot: (i * 37 % 44) - 22, ph: i * 1.7 });
     }
     var top = Math.min.apply(null, cubes.map(function (c) { return c.rest; }));
     cubes.forEach(function (c) { c.lift = c.rest - top; });
@@ -256,38 +267,54 @@
   }
   function iceY(c, ys) { return Math.min(c.rest, ys + c.s * 0.16 + c.lift); }
   function cubeSVG(s, id) {
-    var a = s * 0.8, d = s * 0.2, x0 = -s / 2, y0 = -s / 2 + d, x1 = x0 + a, y1 = y0 + a, r = s * 0.11;
-    return '<path d="M' + f1(x0 + r) + ',' + f1(y0) + ' L' + f1(x0 + d + r * 0.6) + ',' + f1(y0 - d) + ' L' + f1(x1 + d) + ',' + f1(y0 - d) + ' L' + f1(x1 + d) + ',' + f1(y1 - d - r) + ' L' + f1(x1) + ',' + f1(y1 - r * 0.4) + ' L' + f1(x1) + ',' + f1(y0) + ' Z" fill="rgba(235,244,255,.1)" stroke="rgba(255,255,255,.4)" stroke-width=".7" stroke-linejoin="round"/>' +
-      '<path d="M' + f1(x0 + r) + ',' + f1(y0) + ' L' + f1(x0 + d + r * 0.6) + ',' + f1(y0 - d) + ' L' + f1(x1 + d) + ',' + f1(y0 - d) + ' L' + f1(x1) + ',' + f1(y0) + ' Z" fill="rgba(255,255,255,.2)"/>' +
-      '<rect class="ice-b" x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(a) + '" height="' + f1(a) + '" rx="' + f1(r) + '" fill="rgba(235,244,255,.16)" stroke="rgba(255,255,255,.62)" stroke-width=".9"/>' +
-      (id ? '<rect x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(a) + '" height="' + f1(a) + '" rx="' + f1(r) + '" fill="url(#' + id + 'ic)"/>' : "") +
-      '<path d="M' + f1(x0 + a * 0.28) + ',' + f1(y0 + a * 0.3) + ' L' + f1(x0 + a * 0.52) + ',' + f1(y0 + a * 0.52) + ' L' + f1(x0 + a * 0.44) + ',' + f1(y0 + a * 0.8) + ' M' + f1(x0 + a * 0.52) + ',' + f1(y0 + a * 0.52) + ' L' + f1(x0 + a * 0.78) + ',' + f1(y0 + a * 0.44) + '" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width=".6" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M' + f1(x0 + 3) + ',' + f1(y0 + 2.6) + ' L' + f1(x0 + a * 0.55) + ',' + f1(y0 + 2.6) + '" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>' +
-      '<path d="M' + f1(x0 + 2.6) + ',' + f1(y0 + 5) + ' L' + f1(x0 + 2.6) + ',' + f1(y0 + a * 0.4) + '" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".45"/>' +
-      '<circle cx="' + f1(x0 + a * 0.7) + '" cy="' + f1(y0 + a * 0.72) + '" r=".9" fill="#fff" opacity=".35"/><circle cx="' + f1(x0 + a * 0.3) + '" cy="' + f1(y0 + a * 0.66) + '" r=".6" fill="#fff" opacity=".3"/>';
+    var a = s * 0.8, d = s * 0.2, x0 = -s / 2, y0 = -s / 2 + d, x1 = x0 + a, y1 = y0 + a, r = s * 0.15;
+    var R = 'x="' + f1(x0) + '" y="' + f1(y0) + '" width="' + f1(a) + '" height="' + f1(a) + '" rx="' + f1(r) + '"';
+    return '<path d="M' + f1(x1) + ',' + f1(y0 + r * 0.5) + ' L' + f1(x1 + d) + ',' + f1(y0 - d + r * 0.7) + ' L' + f1(x1 + d) + ',' + f1(y1 - d - r) + ' L' + f1(x1) + ',' + f1(y1 - r * 0.7) + ' Z" fill="rgba(235,244,255,.07)" stroke="rgba(255,255,255,.24)" stroke-width=".6" stroke-linejoin="round"/>' +
+      '<path d="M' + f1(x0 + r) + ',' + f1(y0) + ' L' + f1(x0 + d + r * 0.7) + ',' + f1(y0 - d) + ' L' + f1(x1 + d - r * 0.5) + ',' + f1(y0 - d) + ' L' + f1(x1 - r * 0.4) + ',' + f1(y0) + ' Z" fill="rgba(255,255,255,.2)" stroke="rgba(255,255,255,.3)" stroke-width=".6" stroke-linejoin="round"/>' +
+      '<rect class="ice-b" ' + R + ' fill="rgba(235,244,255,.16)" stroke="rgba(255,255,255,.42)" stroke-width=".8"/>' +
+      (id ? '<rect ' + R + ' fill="url(#' + id + 'ic)"/>' +
+        '<ellipse cx="' + f1(x0 + a * 0.52) + '" cy="' + f1(y0 + a * 0.54) + '" rx="' + f1(a * 0.34) + '" ry="' + f1(a * 0.3) + '" fill="url(#' + id + 'ig)" opacity=".75"/>' : "") +
+      '<path d="M' + f1(x0 + a * 0.34) + ',' + f1(y0 + a * 0.4) + ' Q' + f1(x0 + a * 0.5) + ',' + f1(y0 + a * 0.46) + ' ' + f1(x0 + a * 0.56) + ',' + f1(y0 + a * 0.7) + ' M' + f1(x0 + a * 0.5) + ',' + f1(y0 + a * 0.5) + ' L' + f1(x0 + a * 0.72) + ',' + f1(y0 + a * 0.42) + '" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".5" stroke-linecap="round"/>' +
+      '<path d="M' + f1(x0 + 1.7) + ',' + f1(y0 + r + 3.4) + ' Q' + f1(x0 + 1.7) + ',' + f1(y0 + 1.7) + ' ' + f1(x0 + r + 3.4) + ',' + f1(y0 + 1.7) + ' L' + f1(x0 + a * 0.5) + ',' + f1(y0 + 1.7) + '" fill="none" stroke="#fff" stroke-width="1.15" stroke-linecap="round" opacity=".82"/>' +
+      '<path d="M' + f1(x1 - 1.8) + ',' + f1(y1 - a * 0.36) + ' Q' + f1(x1 - 1.8) + ',' + f1(y1 - 1.8) + ' ' + f1(x1 - a * 0.36) + ',' + f1(y1 - 1.8) + '" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".3"/>' +
+      '<circle cx="' + f1(x0 + a * 0.66) + '" cy="' + f1(y0 + a * 0.3) + '" r=".7" fill="#fff" opacity=".4"/><circle cx="' + f1(x0 + a * 0.3) + '" cy="' + f1(y0 + a * 0.7) + '" r=".55" fill="#fff" opacity=".3"/>';
   }
 
   /* ---------------- гарнир ---------------- */
   function pt(r, deg) { var a = deg * Math.PI / 180; return f1(Math.cos(a) * r) + "," + f1(Math.sin(a) * r); }
   function wheelSVG(key, c, R) {
-    var flesh = key === "grapefruit" ? "#F49582" : key === "cucumber" ? "#D4EBBB" : "#D9EE8F";
-    var s = '<circle r="' + f1(R) + '" fill="' + c + '"/><circle r="' + f1(R * 0.87) + '" fill="#F5F0E2"/>';
-    for (var i = 0; i < 8; i++) {
-      var a0 = i * 45 + 5, a1 = i * 45 + 40, rr = R * 0.79;
-      s += '<path d="M0,0 L' + pt(rr, a0) + ' A' + f1(rr) + ',' + f1(rr) + ' 0 0 1 ' + pt(rr, a1) + 'Z" fill="' + flesh + '"/>';
+    var flesh = key === "grapefruit" ? "#F2876F" : key === "cucumber" ? "#CFE8B2" : "#CFE87A";
+    var fl = css(lighten(hex2rgb(flesh), 0.34)), rind = hex2rgb(c);
+    var s = '<circle cx="1.1" cy="1.5" r="' + f1(R) + '" fill="' + css(shade(rind, 0.55)) + '"/>' +
+      '<circle r="' + f1(R) + '" fill="' + c + '" stroke="' + css(shade(rind, 0.7)) + '" stroke-width=".6"/>' +
+      '<circle r="' + f1(R * 0.88) + '" fill="#F7F2E3"/>';
+    for (var i = 0; i < 9; i++) {
+      var a0 = i * 40 + 4, a1 = i * 40 + 36, am = i * 40 + 20, rr = R * 0.8;
+      s += '<path d="M' + pt(R * 0.1, am) + ' L' + pt(rr, a0) + ' A' + f1(rr) + ',' + f1(rr) + ' 0 0 1 ' + pt(rr, a1) + 'Z" fill="' + flesh + '"/>' +
+        '<path d="M' + pt(R * 0.22, am) + ' L' + pt(rr * 0.82, a0 + 7) + ' L' + pt(rr * 0.82, a1 - 7) + 'Z" fill="' + fl + '" opacity=".55"/>' +
+        '<path d="M' + pt(R * 0.3, am) + ' L' + pt(rr * 0.74, am) + '" stroke="#fff" stroke-opacity=".3" stroke-width=".5" stroke-linecap="round"/>';
     }
-    return s + '<circle r="' + f1(R * 0.1) + '" fill="#F5F0E2"/><path d="M' + pt(R * 0.93, 200) + ' A' + f1(R * 0.93) + ',' + f1(R * 0.93) + ' 0 0 1 ' + pt(R * 0.93, 250) + '" stroke="#fff" stroke-width="1.2" fill="none" opacity=".55"/>';
+    return s + '<circle r="' + f1(R * 0.09) + '" fill="#F7F2E3"/>' +
+      '<path d="M' + pt(R * 0.94, 196) + ' A' + f1(R * 0.94) + ',' + f1(R * 0.94) + ' 0 0 1 ' + pt(R * 0.94, 256) + '" stroke="#fff" stroke-width="1.3" fill="none" opacity=".6" stroke-linecap="round"/>' +
+      '<circle r="' + f1(R * 0.8) + '" fill="#fff" opacity=".06"/>';
   }
-  function leafSVG(c, rot, x, y, sc) {
+  var LEAF = "M0,0 C2.6,-5 7.6,-8.6 13.6,-7.8 C17.4,-7.2 20.2,-3.6 21.4,0 C18.6,3.4 13.6,6 8.4,5.6 C4.4,5.2 1.6,2.6 0,0 Z";
+  function leafSVG(c, rot, x, y, sc, dark) {
+    var C = hex2rgb(c), base = dark ? css(shade(C, 0.66)) : c;
     return '<g transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot) + ') scale(' + (sc || 1) + ')">' +
-      '<path d="M0,0 C4,-6.5 12,-7.5 19,-1 C12,5 4,5 0,0 Z" fill="' + c + '"/>' +
-      '<path d="M0.5,0 L17.5,-1" stroke="rgba(255,255,255,.38)" stroke-width=".6" fill="none"/>' +
-      '<path d="M6,-0.3 L9,-3.6 M10,-0.6 L13,-3.8 M6,-0.2 L9,2.7 M10,-0.4 L13,2.6" stroke="rgba(255,255,255,.2)" stroke-width=".45" fill="none"/></g>';
+      '<path d="' + LEAF + '" fill="' + base + '"/>' +
+      '<path d="M0,0 C2.6,-5 7.6,-8.6 13.6,-7.8 C17.4,-7.2 20.2,-3.6 21.4,0 Z" fill="#fff" opacity=".16"/>' +
+      '<path d="M0,0 C1.6,2.6 4.4,5.2 8.4,5.6 C13.6,6 18.6,3.4 21.4,0 Z" fill="#000" opacity=".18"/>' +
+      '<path d="M0.6,0 C7,-0.9 14,-0.7 20.6,0" stroke="rgba(255,255,255,.5)" stroke-width=".6" fill="none" stroke-linecap="round"/>' +
+      '<path d="M5,-0.5 L8,-4.6 M9.4,-0.7 L12.6,-5 M13.8,-0.6 L16.6,-3.8 M5.4,-0.2 L8.4,3.4 M9.8,-0.4 L13,3.6 M14.2,-0.3 L16.8,2.4" stroke="rgba(255,255,255,.22)" stroke-width=".45" fill="none" stroke-linecap="round"/></g>';
   }
   function sprigSVG(c) {
-    var stem = shade(hex2rgb(c), 0.62);
-    return '<path d="M0,0 C-1,-10 1.5,-22 0,-36" stroke="' + css(stem) + '" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
-      leafSVG(c, -96, 0, -35, 1.05) + leafSVG(c, -150, 0.5, -27, 1) + leafSVG(c, -30, 0.8, -23, 0.95) + leafSVG(c, -165, 0, -16, 0.85) + leafSVG(c, -14, 0.6, -12, 0.8);
+    var stem = shade(hex2rgb(c), 0.58);
+    return '<path d="M0,2 C-1.4,-10 1.8,-24 0,-40" stroke="' + css(stem) + '" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+      leafSVG(c, -168, 0, -14, 0.82, true) + leafSVG(c, -10, 0.6, -11, 0.78, true) +
+      leafSVG(c, -152, 0.4, -22, 0.98) + leafSVG(c, -26, 0.9, -19, 0.94) +
+      leafSVG(c, -136, 0.4, -31, 0.92, true) + leafSVG(c, -44, 0.6, -29, 0.9) +
+      leafSVG(c, -112, 0, -38, 0.72) + leafSVG(c, -66, 0.2, -38, 0.7) + leafSVG(c, -90, 0, -40, 0.62, true);
   }
   function seedSVG() { return '<ellipse rx="2.3" ry="2.9" fill="#A80F35"/><ellipse rx="1.6" ry="2.1" fill="#C8183F"/><ellipse cx="-.7" cy="-1" rx=".75" ry=".55" fill="#fff" opacity=".75"/>'; }
   var CRUMB = ["#9DBB5E", "#C3D98A", "#6F8F3A", "#B8CC7A"];
@@ -477,12 +504,18 @@
       s += '<g transform="translate(' + f1(c.x) + ' ' + f1(y) + ') rotate(' + c.rot + ')">' + cubeSVG(c.s, id).replace('fill="rgba(235,244,255,.16)"', 'fill="' + css(lighten(col, 0.55), 0.42) + '"') + "</g>";
     });
     var rs = rAt(g, ys);
-    s += '<path d="' + surfD(g, ys, 0, 0, 0) + '" fill="' + css(lighten(col, 0.3)) + '"/>' +
+    s += '<path d="' + surfD(g, ys, 0, 0, 0) + '" fill="' + css(lighten(col, 0.3)) + '" fill-opacity="' + surfOpacity(bodyOpacity(col, cloudOf(item))).toFixed(2) + '"/>' +
       (foamF ? "" : '<ellipse cx="' + f1(120 - rs * 0.3) + '" cy="' + f1(ys - rs * K * 0.28) + '" rx="' + f1(rs * 0.46) + '" ry="' + f1(Math.max(0.6, rs * K * 0.36)) + '" fill="url(#' + id + 'sp)" opacity=".8"/>') +
       '<path d="' + ell(120, ys, rs, rs * K, 14, 166, 14, "M") + '" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".9"/>';
     if (foamF) {
       var fc = latte ? FOAM : fi.col;
-      s += '<path d="' + foamD(g, yf, ys, 0) + '" fill="' + css(shade(fc, 0.9)) + '"/><path d="' + surfD(g, yf, 0, 0.5, 1) + '" fill="' + css(fc) + '"/>';
+      s += '<path d="' + foamD(g, yf, ys, 0) + '" fill="' + css(shade(fc, 0.9)) + '"/><path d="' + foamD(g, yf, ys, 0) + '" fill="url(#' + id + 'e)" opacity=".5"/>';
+      var fr0 = rAt(g, ys);
+      for (var fb = 0; fb < 13; fb++) {
+        var fa = (fb * 0.618 % 1) * 2 - 1, fbx = 120 + fa * fr0 * 0.9, fby = ys + fr0 * K * Math.sqrt(Math.max(0, 1 - fa * fa)) - 0.4 - (fb % 3) * 0.9;
+        s += '<circle cx="' + f1(fbx) + '" cy="' + f1(fby) + '" r="' + (0.7 + (fb % 3) * 0.35) + '" fill="' + css(fc) + '" opacity=".85"/>';
+      }
+      s += '<path d="' + surfD(g, yf, 0, 0.5, 1) + '" fill="' + css(fc) + '"/><ellipse cx="' + f1(120 - rAt(g, yf) * 0.3) + '" cy="' + f1(yf - rAt(g, yf) * K * 0.2) + '" rx="' + f1(rAt(g, yf) * 0.5) + '" ry="' + f1(Math.max(0.6, rAt(g, yf) * K * 0.42)) + '" fill="#fff" opacity=".28"/>';
       if (keys.indexOf("pistachioCrushed") >= 0) {
         var rf = rAt(g, yf);
         for (var j = 0; j < 18; j++) {
@@ -501,17 +534,17 @@
     s += frontSVG(g, id);
     keys.forEach(function (k) {
       if (N.ING[k].gar === "wheel") {
-        var R = Math.min(15, g.r0 * 0.5);
+        var R = Math.min(17, g.r0 * 0.52);
         s += '<g transform="translate(' + f1(120 + g.r0 - R * 0.35) + ' ' + f1(g.rim - R * 0.42) + ') rotate(-14) scale(1 .96)">' + wheelSVG(k, N.ING[k].c, R) + "</g>";
       }
     });
-    if (item.s === "cof" || item.s === "teas" || (item.s === "tea" && item.gl !== "highball")) s += steamSVG(g);
+    if (item.s === "cof" || item.s === "teas" || (item.s === "tea" && item.gl !== "highball")) s += steamSVG(g, id);
     return s + "</svg>";
   }
-  function steamSVG(g) {
-    var s = '<g class="steam-g">';
-    [-12, 2, 14].forEach(function (dx, i) {
-      s += '<path class="steam s' + i + '" d="M' + (120 + dx) + ',' + (g.rim - 4) + ' c-5,-9 5,-16 0,-25 c-5,-9 5,-16 0,-25" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="2.2" stroke-linecap="round"/>';
+  function steamSVG(g, id) {
+    var s = '<g class="steam-g"' + (id ? ' filter="url(#' + id + 'f2)"' : "") + '>';
+    [-13, 1, 13].forEach(function (dx, i) {
+      s += '<path class="steam s' + i + '" pathLength="100" d="M' + (120 + dx) + ',' + (g.rim - 2) + ' c-7,-10 7,-17 0,-27 c-7,-10 7,-17 0,-27 c-6,-9 6,-15 0,-24" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="' + (5.5 - i % 2) + '" stroke-linecap="round"/>';
     });
     return s + "</g>";
   }
@@ -580,7 +613,8 @@
   var ANGLE = { bottle: -124, wine: -120, syrup: -122, carafe: -102, can: -112, teapot: -48, cezve: -64, spoon: -34 };
   function vesselDefs(id) {
     return '<linearGradient id="' + id + 'ch" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5E636A"/><stop offset=".3" stop-color="#E9ECEF"/><stop offset=".55" stop-color="#8C9299"/><stop offset=".8" stop-color="#F4F6F8"/><stop offset="1" stop-color="#6A7077"/></linearGradient>' +
-      '<linearGradient id="' + id + 'cu" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#7A3A1C"/><stop offset=".35" stop-color="#E7A06E"/><stop offset=".6" stop-color="#B8653A"/><stop offset="1" stop-color="#6B3017"/></linearGradient>';
+      '<linearGradient id="' + id + 'cu" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#7A3A1C"/><stop offset=".35" stop-color="#E7A06E"/><stop offset=".6" stop-color="#B8653A"/><stop offset="1" stop-color="#6B3017"/></linearGradient>' +
+      '<linearGradient id="' + id + 'vs" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset=".16" stop-color="#000" stop-opacity=".12"/><stop offset=".3" stop-color="#fff" stop-opacity=".2"/><stop offset=".42" stop-color="#fff" stop-opacity=".03"/><stop offset=".72" stop-color="#000" stop-opacity=".1"/><stop offset=".9" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity=".56"/></linearGradient>';
   }
   var vid = 0;
   function vLiq(id, clipShape, c, op, px, a0, a1) {
@@ -597,21 +631,24 @@
           '<path d="M-5,15 L5,15 L5,30 C5,40 15,43 15,54 L15,114 Q15,119 10,119 L-10,119 Q-15,119 -15,114 L-15,54 C-15,43 -5,40 -5,30 Z" fill="' + tint + '" stroke="#fff" stroke-opacity=".3" stroke-width=".8"/>' +
           vLiq(id, '<path d="M-4.2,15.5 L4.2,15.5 L4.2,30 C4.2,40 14.2,43 14.2,54 L14.2,114 Q14.2,118.2 10,118.2 L-10,118.2 Q-14.2,118.2 -14.2,114 L-14.2,54 C-14.2,43 -4.2,40 -4.2,30 Z"/>', c, ing.kind === "spirit" ? ".55" : ".85", 0, 76, 96) +
           '<rect x="-15" y="66" width="30" height="30" fill="#ECE6DA"/><rect x="-15" y="71" width="30" height="5" fill="' + c + '"/><rect x="-9" y="81" width="18" height="1.6" fill="#6F6A62"/><rect x="-6" y="86" width="12" height="1.2" fill="#9A948A"/>' +
-          '<path d="M-11.5,54 L-11.5,112" stroke="#fff" stroke-opacity=".38" stroke-width="2.2" stroke-linecap="round"/><path d="M-2.8,17 L-2.8,31" stroke="#fff" stroke-opacity=".3" stroke-width="1.2" stroke-linecap="round"/>';
+          '<path d="M-5,15 L5,15 L5,30 C5,40 15,43 15,54 L15,114 Q15,119 10,119 L-10,119 Q-15,119 -15,114 L-15,54 C-15,43 -5,40 -5,30 Z" fill="url(#' + id + 'vs)"/><path d="M-15,112 Q-15,119 -10,119 L10,119 Q15,119 15,112" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>' +
+          '<path d="M-10.6,56 L-10.6,64 M-10.6,98 L-10.6,112" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/><path d="M-2.8,17 L-2.8,31" stroke="#fff" stroke-opacity=".34" stroke-width="1.2" stroke-linecap="round"/>';
       }
       case "wine": {
         var foil = ing.kind === "sparkling" ? "#C9B27A" : "#2E2C2A";
         return '<rect x="-4.8" y="0" width="9.6" height="24" rx="1.6" fill="' + foil + '"/><rect x="-4.8" y="18" width="9.6" height="1.4" fill="#000" opacity=".25"/>' +
           '<path d="M-4.8,22 L4.8,22 L4.8,36 C4.8,50 14,52 14,64 L14,120 Q14,125 9,125 L-9,125 Q-14,125 -14,120 L-14,64 C-14,52 -4.8,50 -4.8,36 Z" fill="#172A1F" stroke="#fff" stroke-opacity=".24" stroke-width=".8"/>' +
           '<rect x="-14" y="80" width="28" height="26" fill="#ECE6DA"/><rect x="-14" y="84" width="28" height="3" fill="' + c + '"/><rect x="-8" y="92" width="16" height="1.4" fill="#6F6A62"/><rect x="-5" y="97" width="10" height="1.1" fill="#9A948A"/>' +
-          '<path d="M-10.5,64 L-10.5,118" stroke="#fff" stroke-opacity=".3" stroke-width="2.2" stroke-linecap="round"/>';
+          '<path d="M-4.8,22 L4.8,22 L4.8,36 C4.8,50 14,52 14,64 L14,120 Q14,125 9,125 L-9,125 Q-14,125 -14,120 L-14,64 C-14,52 -4.8,50 -4.8,36 Z" fill="url(#' + id + 'vs)"/><rect x="-4.8" y="0" width="9.6" height="24" rx="1.6" fill="url(#' + id + 'vs)"/>' +
+          '<path d="M-9.8,66 L-9.8,76 M-9.8,108 L-9.8,118" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round"/>';
       }
       case "syrup":
         return '<path d="M-1.6,0 L1.6,0 L2.4,9 L-2.4,9 Z" fill="url(#' + id + 'ch)"/><rect x="-4.6" y="8.5" width="9.2" height="5" rx="1.1" fill="url(#' + id + 'ch)"/>' +
           '<path d="M-4,13.5 L4,13.5 L4,26 C4,32 11,34 11,42 L11,118 Q11,122 7,122 L-7,122 Q-11,122 -11,118 L-11,42 C-11,34 -4,32 -4,26 Z" fill="' + c + '" fill-opacity=".2" stroke="#fff" stroke-opacity=".34" stroke-width=".8"/>' +
           vLiq(id, '<path d="M-3.3,14 L3.3,14 L3.3,26 C3.3,32 10.3,34 10.3,42 L10.3,118 Q10.3,121.3 7,121.3 L-7,121.3 Q-10.3,121.3 -10.3,118 L-10.3,42 C-10.3,34 -3.3,32 -3.3,26 Z"/>', c, ".95", 0, 68, 96) +
           '<rect x="-11" y="70" width="22" height="34" fill="#15130F"/><rect x="-11" y="74" width="22" height="2.2" fill="' + c + '"/><rect x="-6.5" y="84" width="13" height="1.5" fill="#ECE6DA" opacity=".8"/><rect x="-4.5" y="89" width="9" height="1.1" fill="#ECE6DA" opacity=".5"/>' +
-          '<path d="M-8,44 L-8,116" stroke="#fff" stroke-opacity=".4" stroke-width="1.8" stroke-linecap="round"/>';
+          '<path d="M-4,13.5 L4,13.5 L4,26 C4,32 11,34 11,42 L11,118 Q11,122 7,122 L-7,122 Q-11,122 -11,118 L-11,42 C-11,34 -4,32 -4,26 Z" fill="url(#' + id + 'vs)"/>' +
+          '<path d="M-7.6,44 L-7.6,66 M-7.6,106 L-7.6,116" stroke="#fff" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round"/>';
       case "carafe":
         return '<path d="M25,10 C40,10 44,38 31,44" stroke="#fff" stroke-opacity=".42" stroke-width="3" fill="none" stroke-linecap="round"/>' +
           '<path d="M0,0 Q5,-1.6 8,1.4 L1,3 C1,12 4,16 4,22 C-8,30 -10,48 -8,64 C-6,74 2,78 13,78 C24,78 32,74 34,64 C36,48 34,30 22,22 C22,16 25,12 25,3 Z" fill="rgba(225,234,240,.1)" stroke="#fff" stroke-opacity=".45" stroke-width=".9"/>' +
@@ -619,7 +656,7 @@
           '<ellipse cx="13" cy="2.5" rx="12" ry="2.6" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/><path d="M-3,40 C-5,50 -4,60 -1,68" stroke="#fff" stroke-opacity=".38" stroke-width="2" fill="none" stroke-linecap="round"/>';
       case "can":
         return '<g transform="translate(-5 -1.5)"><rect x="0" y="0" width="27" height="56" rx="4" fill="url(#' + id + 'ch)"/><rect x="0" y="14" width="27" height="25" fill="' + c + '"/><rect x="0" y="23" width="27" height="5" fill="#101418" opacity=".7"/>' +
-          '<ellipse cx="13.5" cy="1.6" rx="13.5" ry="2.6" fill="#D9DDE2" stroke="#8F959C" stroke-width=".6"/><ellipse cx="5" cy="1.6" rx="3.2" ry="1.2" fill="#2E3136"/><rect x="4" y="5" width="2.4" height="46" rx="1.2" fill="#fff" opacity=".45"/></g>';
+          '<ellipse cx="13.5" cy="1.6" rx="13.5" ry="2.6" fill="#D9DDE2" stroke="#8F959C" stroke-width=".6"/><ellipse cx="5" cy="1.6" rx="3.2" ry="1.2" fill="#2E3136"/><rect x="0" y="3" width="27" height="53" rx="4" fill="url(#' + id + 'vs)"/><rect x="5.4" y="6" width="1.8" height="44" rx=".9" fill="#fff" opacity=".5"/></g>';
       case "teapot":
         return '<path d="M0,0 C4,1 9,6 12,14 L18,24" stroke="#fff" stroke-opacity=".5" stroke-width="4.4" fill="none" stroke-linecap="round"/><path d="M1.5,1 C5,2.4 9,7 11,13" stroke="' + c + '" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
           '<circle cx="38" cy="34" r="21" fill="rgba(225,234,240,.1)" stroke="#fff" stroke-opacity=".45" stroke-width=".9"/>' + vLiq(id, '<circle cx="38" cy="34" r="20.2"/>', c, ".9", 38, 37, 37) +
@@ -916,7 +953,7 @@
     var self = this, ing = N.ING[key], g = this.g, gar = ing.gar;
     if (!this.instant) Snd.tick();
     if (gar === "wheel") {
-      var R = Math.min(15, g.r0 * 0.5), gx = 120 + g.r0 - R * 0.35, gy = g.rim - R * 0.42;
+      var R = Math.min(17, g.r0 * 0.52), gx = 120 + g.r0 - R * 0.35, gy = g.rim - R * 0.42;
       var el = this.mk("g", null, this.$gfront);
       el.innerHTML = wheelSVG(key, ing.c, R);
       if (this.instant) { el.setAttribute("transform", "translate(" + f1(gx) + " " + f1(gy) + ") rotate(-14) scale(1 .96)"); return Promise.resolve(); }
@@ -967,7 +1004,7 @@
   SP._landFloater = function (f, now) {
     f.fall = false; f.inside = true;
     if (f.kind === "seeds") { this.$seeds.appendChild(f.el); f.y = now ? f.rest : f.y; f.sink = !now; }
-    else this.$float.appendChild(f.el);
+    else { this.$float.appendChild(f.el); if (f.off == null) f.off = (f.kind === "crumbs" ? -0.3 : -1) + Math.random() * 0.6; }
   };
 
   /* --- неверный выбор --- */
@@ -1012,6 +1049,7 @@
         self.mixM = 1; self.tint = 0; albs.forEach(function (l) { l.cur = 0; }); if (cap) cap.cur = cap.share; self.bloom = 1; self.done = true;
         if (latte) self.bandK = 1;
         self.dew(true);
+        if (self.opt.zoom !== false) self.zoomIn(true);
         return;
       }
       var stir = !g.opaque && !self.item.tea && !latte;
@@ -1040,6 +1078,7 @@
         Snd.complete();
         self.glint();
         self.dew();
+        if (self.opt.zoom !== false) self.zoomIn();
         return self.tween(900, function (p) { self.bloom = smooth(p); }, linear);
       });
     });
@@ -1058,6 +1097,17 @@
     var m0 = this.mixM;
     if (!this.instant) { Snd.wrong(); this.reject(); }
     return this.tween(900, function (p) { self.mixM = lerp(m0, 1, p); self.tint *= (1 - p * 0.4); }).then(function () { self.done = true; self.bloom = 0.25; });
+  };
+  /* камера: после подачи плавно приближаемся к бокалу */
+  SP.zoomIn = function (now) {
+    var g = this.g, self = this, top = g.rim - (this.hot ? 74 : 50), bot = g.floor + 16;
+    var h = Math.max(206, bot - top), w = h * 240 / 324, y = bot - h, x = 120 - w / 2;
+    var from = [0, -24, 240, 324], to = [x, y, w, h];
+    if (this.zoomed) return;
+    this.zoomed = true;
+    var set = function (p) { self.svg.setAttribute("viewBox", from.map(function (v, i) { return f1(lerp(v, to[i], p)); }).join(" ")); };
+    if (now || this.instant) return set(1);
+    this.tween(1700, set, easeInOut);
   };
   /* конденсат на холодном бокале */
   SP.dew = function (now) {
@@ -1206,7 +1256,7 @@
         var cl = 0;
         for (i = 0; i < this.layers.length; i++) cl += this.layers[i].cur * (CLOUDY[N.ING[this.layers[i].key].kind] || 0);
         var bo = bodyOpacity(col, cl / lf).toFixed(2);
-        if (bo !== this._bo) { this._bo = bo; this.$body.setAttribute("opacity", bo); }
+        if (bo !== this._bo) { this._bo = bo; this.$body.setAttribute("opacity", bo); this.$surf.setAttribute("fill-opacity", surfOpacity(+bo).toFixed(2)); }
       }
       var top = g.opaque ? { r: 176, g: 124, b: 78 } : lighten(col, 0.3);
       if (g.opaque) {
@@ -1268,6 +1318,7 @@
       if (sub !== c.sub || (sub && col && (now % 6 < 1))) {
         c.sub = sub;
         c.b.setAttribute("fill", sub && col ? css(lighten(col, 0.55), 0.42) : "rgba(235,244,255,.16)");
+        c.el.setAttribute("opacity", sub ? ".74" : "1");
       }
     }
 
@@ -1434,7 +1485,7 @@
       this.parts = kp;
     }
 
-    if (this.hot && lf > 0.3 && !this.steamOn) { this.steamOn = true; this.$steam.innerHTML = steamSVG(g); }
+    if (this.hot && lf > 0.3 && !this.steamOn) { this.steamOn = true; this.$steam.innerHTML = steamSVG(g, this.id); }
 
     this.raf = requestAnimationFrame(this.loop);
   };

@@ -68,6 +68,7 @@
     opts = opts || {};
     var route = parse();
     var view = $("#view");
+    if (tour && route.r !== "home") endTour(false);
     closeSheet(true);
     closeModal();
     var doRender = function () {
@@ -265,7 +266,7 @@
     h += '<button class="row-link reveal' + (nErr ? " has" : "") + '" style="--i:15" data-act="errors"><span class="row-ico">' + I("retry") + "</span>" +
       "<span><b>" + esc(t("errorsTitle")) + "</b><small>" + esc(t("errorsSub", nErr)) + "</small></span>" +
       (nErr ? '<span class="badge">' + nErr + "</span>" : "<span></span>") + I("caretRight", "chev") + "</button>";
-    h += '<footer class="foot reveal" style="--i:16"><p>' + esc(t("footer")) + '</p><button class="link" data-act="reset">' + esc(t("reset")) + "</button></footer>";
+    h += '<footer class="foot reveal" style="--i:16"><p>' + esc(t("footer")) + '</p><div class="foot-links"><button class="link" data-act="tour">' + esc(t("tourReplay")) + '</button><button class="link" data-act="reset">' + esc(t("reset")) + "</button></div></footer>";
     return h;
   }
   var LIVE = ["nazar", "negroni", "skifos", "strawberryMango", "aperol", "parfenon", "rbPomVanilla", "zevs", "margarita", "pistachioLatte", "ikram", "whiskeySour"];
@@ -992,6 +993,110 @@
     return h + '</div><div class="q-actions"><button class="btn btn-primary" data-act="startErrors">' + I("retry") + esc(t("startErrors")) + "</button></div>";
   }
 
+  /* ---------------- тур-знакомство: 6 шагов, можно пропустить ---------------- */
+  var TOUR = [
+    { demo: true },
+    { sel: ".hero-cta .btn-primary", pad: 8 },
+    { sel: ".hero-prog", pad: 10 },
+    { sel: ".path", pad: 10 },
+    { sel: ".endless", pad: 6 },
+    { sel: ".bento .tile.big", pad: 6 }
+  ];
+  var tour = null;
+  function maybeTour() {
+    if (tour || Store.d.tour || parse().r !== "home" || app.modal || app.sheet) return;
+    startTour();
+  }
+  function startTour() {
+    if (tour) return;
+    if (parse().r !== "home") { go("#/"); setTimeout(startTour, 700); return; }
+    closeSheet(true); closeModal();
+    var root = document.createElement("div");
+    root.className = "tour";
+    root.innerHTML = '<div class="tour-catch" data-act="tourNext"></div><div class="tour-hole none"></div><div class="tour-card" role="dialog" aria-modal="true"></div>';
+    document.body.appendChild(root);
+    tour = { root: root, hole: $(".tour-hole", root), card: $(".tour-card", root), i: -1, st: null, tm: null };
+    tour.onResize = function () { tourPlace(true); };
+    window.addEventListener("resize", tour.onResize);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.add("on"); }); });
+    tourGo(0);
+  }
+  function tourPlace(instant) {
+    if (!tour) return;
+    var step = TOUR[tour.i], hole = tour.hole, vw = window.innerWidth, vh = window.innerHeight;
+    var el = step.sel ? $(step.sel) : null;
+    if (!el) {
+      hole.classList.add("none");
+      hole.style.cssText = "left:" + vw / 2 + "px;top:" + (window.scrollY + vh / 2) + "px;width:0;height:0";
+      return;
+    }
+    var r = el.getBoundingClientRect(), pad = step.pad || 8;
+    var x = Math.max(4, r.left - pad), w = Math.min(vw - 8 - (x - 4), r.width + pad * 2), y = r.top + window.scrollY - pad, h = r.height + pad * 2;
+    hole.classList.remove("none");
+    hole.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px";
+    var ch = tour.card.offsetHeight || 240, topbar = 60, room = vh - ch - 24 - topbar;
+    var want = y - topbar - Math.max(12, Math.min(40, (room - h) / 2));
+    var max = document.documentElement.scrollHeight - vh;
+    window.scrollTo({ top: Math.max(0, Math.min(max, want)), behavior: instant || G.REDUCE ? "auto" : "smooth" });
+  }
+  function tourDemo() {
+    var host = $(".tour-demo .niche", tour.card), cap = $(".tour-demo .pour-cap", tour.card);
+    var it = N.BY_ID.aperol || N.BY_ID.negroni || N.ALL[0], my = tour;
+    if (!host) return;
+    var run = function () {
+      if (tour !== my || my.i !== 0) return;
+      if (my.st) my.st.destroy();
+      var st = new G.Stage(host, it, { onPour: function (k) { captionFor(cap, it, k); } });
+      my.st = st;
+      autoPour(st, it, cap, 1.15).then(function () { if (!st.dead) my.tm = setTimeout(run, 2600); });
+    };
+    run();
+  }
+  function tourGo(i) {
+    if (!tour) return;
+    if (i >= TOUR.length) return endTour(true);
+    i = Math.max(0, i);
+    var step = TOUR[i], n = TOUR.length, last = i === n - 1, card = tour.card, first = tour.i < 0;
+    tour.i = i;
+    clearTimeout(tour.tm);
+    if (tour.st) { tour.st.destroy(); tour.st = null; }
+    var dots = "";
+    for (var k = 0; k < n; k++) dots += '<i class="' + (k === i ? "on" : k < i ? "was" : "") + '"></i>';
+    card.classList.remove("in");
+    var fill = function () {
+      if (!tour || tour.i !== i) return;
+      card.classList.toggle("center", !!step.demo);
+      card.innerHTML = (step.demo ? '<div class="tour-demo"><div class="niche"></div><span class="pour-cap"></span></div>' : "") +
+        '<div class="tour-top"><span class="tour-n">' + (i + 1) + "<i>/</i>" + n + '</span><span class="tour-dots" aria-hidden="true">' + dots + '</span><button type="button" class="tour-skip" data-act="tourSkip">' + esc(t("tourSkip")) + "</button></div>" +
+        "<h3>" + esc(t("tour" + i + "t")) + "</h3><p>" + esc(t("tour" + i + "d")) + "</p>" +
+        '<div class="tour-actions' + (i ? "" : " one") + '">' + (i ? '<button type="button" class="btn btn-line" data-act="tourBack">' + esc(t("tourBack")) + "</button>" : "") +
+        '<button type="button" class="btn btn-primary" data-act="tourNext">' + esc(t(last ? "tourDone" : "tourNext")) + GO() + "</button></div>";
+      tourPlace();
+      void card.offsetWidth;
+      card.classList.add("in");
+      if (step.demo) tourDemo();
+      var live = $("#live"); if (live) live.textContent = t("tour" + i + "t") + ". " + t("tour" + i + "d");
+    };
+    if (first || G.REDUCE) fill(); else setTimeout(fill, 220);
+  }
+  function endTour(done) {
+    if (!tour) return;
+    var tr = tour;
+    tour = null;
+    Store.set("tour", 1);
+    clearTimeout(tr.tm);
+    window.removeEventListener("resize", tr.onResize);
+    if (tr.st) tr.st.destroy();
+    tr.root.classList.remove("on");
+    setTimeout(function () { tr.root.remove(); }, 450);
+    if (parse().r !== "home") return;
+    window.scrollTo({ top: 0, behavior: G.REDUCE ? "auto" : "smooth" });
+    if (done) {
+      var b = $(".hero-cta .btn-primary");
+      if (b) { b.classList.add("nudge"); setTimeout(function () { b.classList.remove("nudge"); }, 3600); }
+    }
+  }
+
   /* ---------------- листы и модалки ---------------- */
   function openSheet(html, cls, opts) {
     closeSheet(true);
@@ -1112,6 +1217,10 @@
       syncTopbar();
       if (Snd.on) Snd.tick();
     },
+    tour: function () { startTour(); },
+    tourNext: function () { if (tour) tourGo(tour.i + 1); },
+    tourBack: function () { if (tour) tourGo(tour.i - 1); },
+    tourSkip: function () { endTour(false); },
     reset: function () { confirmBox(t("reset"), t("resetConfirm"), t("cancel"), t("resetYes"), "resetYes"); },
     resetYes: function () { Store.reset(); closeModal(); render({ keepScroll: true }); }
   };
@@ -1124,6 +1233,12 @@
   });
 
   document.addEventListener("keydown", function (e) {
+    if (tour) {
+      if (e.key === "Escape") endTour(false);
+      else if (e.key === "Enter" || e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); tourGo(tour.i + 1); }
+      else if (e.key === "ArrowLeft") tourGo(tour.i - 1);
+      return;
+    }
     if (app.modal) { if (e.key === "Escape") closeModal(); return; }
     if (app.sheet) {
       if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
@@ -1171,27 +1286,63 @@
     var bs = $(".brand-sub"); if (bs) bs.textContent = t("brandSub");
     var sb = $('[data-act="sound"]');
     if (sb) { sb.innerHTML = I(Snd.on ? "soundOn" : "soundOff"); sb.setAttribute("aria-label", t("sound")); sb.setAttribute("aria-pressed", Snd.on); }
+    var tb = $('.topbar [data-act="tour"]');
+    if (tb) { tb.innerHTML = I("question"); tb.setAttribute("aria-label", t("tourReplay")); tb.title = t("tourReplay"); }
     document.title = "Nika. " + t("brandSub");
   }
   function intro() {
     var el = $("#intro"), seen = false;
     if (!el) return 0;
     try { seen = sessionStorage.getItem("nika-intro"); } catch (e) { /* нет хранилища */ }
-    if (seen || G.REDUCE) return 0;
+    if (seen) return 0;
     try { sessionStorage.setItem("nika-intro", "1"); } catch (e) { /* нет хранилища */ }
-    el.innerHTML = '<div class="intro-in"><div class="intro-word"><span>N</span><span>I</span><span>K</span><span>A</span></div><div class="mq"><i></i></div><div class="intro-sub">' + esc(t("brandSub")) + "</div></div>";
+    var H = 'M60 102 C 22 74, 6 52, 6 33 C 6 17, 18 6, 33 6 C 45 6, 54 12, 60 22 C 66 12, 75 6, 87 6 C 102 6, 114 17, 114 33 C 114 52, 98 74, 60 102 Z', W = 'M-120 0 Q -105 -5 -90 0 T -60 0 T -30 0 T 0 0 T 30 0 T 60 0 T 90 0 T 120 0 T 150 0 T 180 0 T 210 0 T 240 0 V 130 H -120 Z';
+    var bub = "";
+    for (var i = 0; i < 12; i++) bub += '<i style="left:' + (6 + (i * 37) % 88) + '%;--s:' + (4 + (i * 5) % 9) + 'px;--t:' + (5.5 + (i * 7 % 5) * 0.9).toFixed(1) + 's;--dl:' + ((i * 13 % 10) * 0.42).toFixed(2) + 's;--dx:' + ((i % 2 ? -1 : 1) * (8 + (i * 3) % 14)) + 'px"></i>';
+    el.innerHTML = '<div class="ded-bubs" aria-hidden="true">' + bub + '</div><div class="ded">' +
+      '<div class="ded-brand"><b>NIKA</b><span>' + esc(t("brandSub")) + '</span></div>' +
+      '<div class="ded-mid"><div class="ded-stage"><svg viewBox="0 -78 120 188" aria-hidden="true"><defs><clipPath id="ih"><path d="' + H + '"/></clipPath>' +
+      '<linearGradient id="ig1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FF9DB0"/><stop offset="1" stop-color="#CF2B56"/></linearGradient>' +
+      '<linearGradient id="ig2" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#E24368"/><stop offset=".45" stop-color="#FFC2CC"/><stop offset="1" stop-color="#D2315A"/></linearGradient>' +
+      '<radialGradient id="ig3"><stop offset="0" stop-color="#F26B7A" stop-opacity=".5"/><stop offset="1" stop-color="#F26B7A" stop-opacity="0"/></radialGradient></defs>' +
+      '<ellipse class="ded-glow" cx="60" cy="108" rx="62" ry="9" fill="url(#ig3)"/>' +
+      '<path d="' + H + '" fill="#fff" fill-opacity=".035"/>' +
+      '<path class="ded-stream" pathLength="100" d="M60 -78 C 59.4 -40, 60.6 -8, 60 96" fill="none" stroke="url(#ig2)" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<g clip-path="url(#ih)"><g class="ded-lvl"><path class="dedic-w2" d="' + W + '" fill="#FFC2CC" opacity=".55"/><path class="dedic-w1" d="' + W + '" fill="url(#ig1)"/>' +
+      '<circle class="dedic-b b1" cx="42" cy="46" r="2"/><circle class="dedic-b b2" cx="64" cy="58" r="1.4"/><circle class="dedic-b b3" cx="80" cy="40" r="1.8"/><circle class="dedic-b b2" cx="52" cy="66" r="1.1"/></g></g>' +
+      '<path d="' + H + '" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="1.5"/>' +
+      '<path d="M20 30 C 21 20, 27 14, 36 13" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M100 36 C 100 46, 94 56, 86 64" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round"/></svg></div>' +
+      '<p class="ded-over">' + esc(t("madeFor")) + '</p>' +
+      '<div class="ded-name" aria-label="' + esc(t("madeName")) + '">' + t("madeName").split("").map(function (ch, j) { return '<span style="--j:' + j + '">' + esc(ch) + "</span>"; }).join("") + '</div>' +
+      '<p class="ded-love">' + I("heart") + '<span>' + esc(t("loveHer")) + '</span></p></div>' +
+      '<div class="ded-foot"><div class="mq"><i></i></div><span>' + esc(t("introSkip")) + '</span></div></div>';
     el.classList.remove("gone");
-    requestAnimationFrame(function () { requestAnimationFrame(function () { $(".mq > i", el).style.width = "100%"; }); });
-    var done = function () { el.classList.add("out"); setTimeout(function () { el.classList.add("gone"); }, 750); };
-    var tm = setTimeout(done, 1750);
-    el.addEventListener("click", function () { clearTimeout(tm); done(); }, { once: true });
-    return 1500;
+    if (G.REDUCE) el.classList.add("still");
+    document.body.classList.add("intro-on");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { var m = $(".mq > i", el); if (m) m.style.width = "100%"; }); });
+    var total = G.REDUCE ? 2600 : 4300, fin = false;
+    var done = function () {
+      if (fin) return;
+      fin = true;
+      clearTimeout(tm);
+      document.body.style.removeProperty("--d0");
+      document.body.classList.remove("intro-on");
+      el.classList.add("out");
+      setTimeout(function () { el.classList.add("gone"); el.innerHTML = ""; }, 1000);
+      setTimeout(maybeTour, 1500);
+    };
+    var tm = setTimeout(done, total);
+    el.addEventListener("click", done);
+    document.addEventListener("keydown", function onK(e) { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") { document.removeEventListener("keydown", onK); done(); } });
+    return total - 250;
   }
 
   /* ---------------- старт ---------------- */
   syncTopbar();
   var introDelay = intro();
-  if (introDelay) { document.body.style.setProperty("--d0", introDelay + "ms"); setTimeout(function () { document.body.style.removeProperty("--d0"); }, introDelay + 1600); }
+  if (introDelay) document.body.style.setProperty("--d0", introDelay + "ms");
   if (parse().r === "quiz" || parse().r === "results") history.replaceState(null, "", "#/");
   render({ instant: true, delay: introDelay });
+  if (!introDelay) setTimeout(maybeTour, 900);
 })();
