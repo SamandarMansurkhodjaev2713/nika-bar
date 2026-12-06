@@ -55,7 +55,7 @@
   window.addEventListener("hashchange", function () { render(); });
   window.addEventListener("scroll", function () { document.body.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
 
-  var DEPTH = { home: 0, section: 1, errors: 1, study: 2, quiz: 2, results: 3 };
+  var DEPTH = { home: 0, section: 1, errors: 1, book: 1, study: 2, quiz: 2, results: 3 };
   function routeBar() {
     var b = $("#rbar");
     if (!b) { b = document.createElement("div"); b.id = "rbar"; b.className = "rbar"; b.setAttribute("aria-hidden", "true"); document.body.appendChild(b); }
@@ -89,6 +89,7 @@
         case "quiz": html = app.session && app.q ? viewQuiz() : null; break;
         case "results": html = app.result ? viewResults() : null; break;
         case "errors": html = viewErrors(); break;
+        case "book": html = viewBook(); break;
         default: html = viewHome(); route.r = "home";
       }
       if (html == null) { html = viewHome(); route.r = "home"; if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/"); }
@@ -101,6 +102,7 @@
       if (route.r === "study") mountStudy(route.a);
       if (route.r === "results") mountResults();
       if (route.r === "home") mountHome(opts.delay || 0);
+      if (route.r === "book") mountBook();
       animateMount(view);
     };
     if (opts.instant || !view.innerHTML.trim() || G.REDUCE) doRender();
@@ -259,6 +261,7 @@
       '<button class="btn btn-line" data-act="final">' + esc(t("ctaFinal")) + "</button>" +
       '<p class="note">' + esc(ns.kind === "start" ? t("hintStart") : ns.kind === "due" ? t("hintDue") : ns.kind === "new" ? t("hintNew", L(N.SEC[ns.sec])) : t("hintKeep")) + "</p></div></section>";
     h += dedicHTML() + pathHTML(st, ns) + endlessHTML();
+    h += '<button class="booklink reveal" style="--i:6" data-act="book"><span class="booklink-ico">' + I("book") + '</span><span class="booklink-body"><b>' + esc(t("bookTitle")) + "</b><small>" + esc(t("bookSub", N.ALL.length)) + "</small></span>" + GO() + "</button>";
     h += '<div class="sec-head reveal" style="--i:6"><h2 class="h2">' + esc(t("sections")) + "</h2><span>" + esc(t("allPositions", N.ALL.length)) + '</span></div><div class="bento">';
     N.SECTIONS.forEach(function (s, i) {
       var ss = E.statsFor(s.items), hero = N.BY_ID[s.hero];
@@ -1002,6 +1005,53 @@
     return h + '</div><div class="q-actions"><button class="btn btn-primary" data-act="startErrors">' + I("retry") + esc(t("startErrors")) + "</button></div>";
   }
 
+  /* ---------------- карта бара: все напитки, состав, история для гостя ---------------- */
+  var book = { q: "", test: false };
+  function norm(s) { return String(s).toLowerCase().replace(/ё/g, "е").replace(/[ʻ’`']/g, "'"); }
+  function bookCard(it) {
+    var sub = subOf(it), story = N.STORY && N.STORY[it.id];
+    var meta = it.tea
+      ? '<span class="tag">' + esc(L(it.type)) + '</span><span class="tag">' + it.gr + " " + t("gr") + " " + t("perServing") + "</span>" + (it.decaf ? '<span class="tag ok">' + t("decaf") + "</span>" : "")
+      : (it.y ? '<span class="tag">' + t("yield") + " " + it.y + " " + t("ml") + "</span>" : "") + '<span class="tag">' + t("ingCount", it.keys.length) + "</span>";
+    var body = it.tea ? '<p class="tea-desc">' + esc(L(it.desc)) + "</p>" + teaNotesHTML(it) : recipeHTML(it);
+    var hay = it.ru + " " + it.uz + " " + (it.tea ? it.type.ru + " " + it.type.uz + " " + it.notes.ru + " " + it.notes.uz : it.keys.map(function (k) { return N.ING[k].ru + " " + N.ING[k].uz; }).join(" "));
+    return '<article class="bk" data-hay="' + esc(norm(hay)) + '">' +
+      '<button class="bk-glass" data-act="item" data-id="' + it.id + '" aria-label="' + esc(t("bookOpen") + ": " + L(it)) + '">' + G.mini(it) + "</button>" +
+      '<div class="bk-head"><h3>' + esc(L(it)) + "</h3>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + '<div class="tags">' + meta + "</div></div>" +
+      '<div class="bk-body"><div class="bk-hide">' + body +
+      (story ? '<div class="bk-story"><span class="bk-story-h">' + I("book") + esc(t("bookStory")) + "</span><p>" + esc(L(story)) + "</p></div>" : "") +
+      '</div><button class="bk-veil" data-act="bookReveal"><span>' + I("eye") + esc(t("bookVeil")) + "</span></button></div></article>";
+  }
+  function viewBook() {
+    var h = '<div class="book' + (book.test ? " test" : "") + '"><div class="sec-top reveal"><button class="back" data-act="home">' + I("arrowLeft") + "<span>" + esc(t("back")) + "</span></button></div>" +
+      '<div class="page-head"><h1 class="d-l"><span class="ln"><span>' + esc(t("bookTitle")) + '</span></span></h1><p class="reveal" style="--i:2">' + esc(t("bookLead", N.ALL.length)) + "</p></div>" +
+      '<div class="bk-tools reveal" style="--i:3"><input class="field bk-search" id="bkq" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="' + esc(t("bookSearch")) + '" aria-label="' + esc(t("bookSearch")) + '">' +
+      '<button class="bk-toggle" data-act="bookTest" aria-pressed="' + book.test + '">' + I("eye") + "<span>" + esc(t("bookTest")) + "</span></button></div>" +
+      '<nav class="bk-nav reveal" style="--i:4" aria-label="' + esc(t("sections")) + '">';
+    N.SECTIONS.forEach(function (s) { h += '<button data-act="bookJump" data-id="' + s.id + '"><b>' + s.num + "</b>" + esc(L(s)) + "</button>"; });
+    h += '</nav><p class="bk-count" id="bkcount" aria-live="polite"></p>';
+    N.SECTIONS.forEach(function (s, i) {
+      h += '<section class="bk-sec' + (i < 2 ? " reveal" : "") + '" style="--i:' + (5 + i) + '" id="bk-' + s.id + '"><header><span class="bk-num">' + s.num + "</span><h2>" + esc(L(s)) + "</h2><span>" + esc(t("positions", s.items.length)) + '</span></header><div class="bk-grid">' +
+        s.items.map(bookCard).join("") + "</div></section>";
+    });
+    return h + '<p class="bk-empty" hidden>' + esc(t("bookEmpty")) + '</p><p class="bk-note">' + esc(t("bookNote")) + "</p></div>";
+  }
+  function mountBook() {
+    var inp = $("#bkq");
+    if (!inp) return;
+    inp.value = book.q;
+    var apply = function () {
+      var q = norm(inp.value.trim()), any = 0;
+      book.q = inp.value;
+      $$(".bk").forEach(function (c) { var ok = !q || c.dataset.hay.indexOf(q) >= 0; c.hidden = !ok; if (ok) any++; });
+      $$(".bk-sec").forEach(function (s) { s.hidden = !$$(".bk:not([hidden])", s).length; });
+      $(".bk-empty").hidden = !!any;
+      $("#bkcount").textContent = q ? t("bookFound", any) : "";
+    };
+    inp.addEventListener("input", apply);
+    apply();
+  }
+
   /* ---------------- тур-знакомство: 6 шагов, можно пропустить ---------------- */
   var TOUR = [
     { demo: true },
@@ -1226,6 +1276,15 @@
       syncTopbar();
       if (Snd.on) Snd.tick();
     },
+    book: function () { go("#/book"); },
+    bookTest: function (el) {
+      book.test = !book.test;
+      el.setAttribute("aria-pressed", book.test);
+      var b = $(".book"); if (b) b.classList.toggle("test", book.test);
+      $$(".bk.open").forEach(function (c) { c.classList.remove("open"); });
+    },
+    bookReveal: function (el) { var c = el.closest(".bk"); if (c) c.classList.add("open"); haptic(8); },
+    bookJump: function (el) { var sct = $("#bk-" + el.dataset.id); if (sct) sct.scrollIntoView({ behavior: G.REDUCE ? "auto" : "smooth", block: "start" }); },
     tour: function () { startTour(); },
     tourNext: function () { if (tour) tourGo(tour.i + 1); },
     tourBack: function () { if (tour) tourGo(tour.i - 1); },
@@ -1302,9 +1361,8 @@
   function intro() {
     var el = $("#intro"), seen = false;
     if (!el) return 0;
-    try { seen = sessionStorage.getItem("nika-intro"); } catch (e) { /* нет хранилища */ }
+    /* посвящение показывается при каждой загрузке страницы */
     if (seen) return 0;
-    try { sessionStorage.setItem("nika-intro", "1"); } catch (e) { /* нет хранилища */ }
     var H = 'M60 102 C 22 74, 6 52, 6 33 C 6 17, 18 6, 33 6 C 45 6, 54 12, 60 22 C 66 12, 75 6, 87 6 C 102 6, 114 17, 114 33 C 114 52, 98 74, 60 102 Z', W = 'M-120 0 Q -105 -5 -90 0 T -60 0 T -30 0 T 0 0 T 30 0 T 60 0 T 90 0 T 120 0 T 150 0 T 180 0 T 210 0 T 240 0 V 130 H -120 Z';
     var bub = "";
     for (var i = 0; i < 12; i++) bub += '<i style="left:' + (6 + (i * 37) % 88) + '%;--s:' + (4 + (i * 5) % 9) + 'px;--t:' + (5.5 + (i * 7 % 5) * 0.9).toFixed(1) + 's;--dl:' + ((i * 13 % 10) * 0.42).toFixed(2) + 's;--dx:' + ((i % 2 ? -1 : 1) * (8 + (i * 3) % 14)) + 'px"></i>';
