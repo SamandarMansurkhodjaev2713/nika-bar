@@ -231,6 +231,9 @@
     var hi = "", hEnd = g.rim + (endY - g.rim) * 0.6;
     for (y = g.rim + 9; y <= hEnd; y += 4) hi += (hi ? "L" : "M") + f1(120 + rAt(g, y) * 0.86) + "," + y;
     g.hiD = hi;
+    var ra = "", rb2 = "", rEnd = g.rim + (endY - g.rim) * 0.72;
+    for (y = g.rim + 12; y <= rEnd; y += 4) { var rr0 = rAt(g, y); ra += (ra ? "L" : "M") + f1(120 + rr0 * 0.5) + "," + y; rb2 = "L" + f1(120 + rr0 * 0.76) + "," + y + rb2; }
+    g.reflR = ra + rb2 + "Z";
     if (g.stem) { g.stem.y0 = g.bot; g.floor = g.foot.y + g.foot.rx * K + 1.5; }
     if (g.saucer) g.floor = g.saucer.y + g.saucer.rx * K * 1.1 + 2;
     if (g.band) {
@@ -254,7 +257,7 @@
     var cols = g.ice >= 5 ? [-13, 12] : g.ice === 3 ? [-15, 14] : [-12, 11];
     var JIT = [0, 5, -4, 3];
     var bottom = g.flat ? g.bot : rAt(g, 160) ? 172 : g.bot;
-    if (!g.flat) bottom = g.top + (g.bot - g.top) * 0.62;
+    if (!g.flat) { bottom = g.bot; for (var yb = g.bot; yb > g.rim; yb--) { if (rAt(g, yb) >= s * 1.25) { bottom = yb + s * 0.42; break; } } }
     for (var i = 0; i < n; i++) {
       var row = Math.floor(i / 2);
       var col = cols[i % 2] + JIT[row % 4] * (i % 2 ? -1 : 1);
@@ -394,6 +397,7 @@
       '<path d="' + g.outlineD + '" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.1" stroke-linejoin="round"/>' +
       '<path d="' + g.reflD + '" fill="url(#' + id + 'rf)" filter="url(#' + id + 'f1)"/>' +
       '<path d="' + g.reflLine + '" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width=".8" stroke-linecap="round"/>' +
+      '<path d="' + g.reflR + '" fill="#fff" fill-opacity=".05" filter="url(#' + id + 'f2)"/>' +
       '<path d="' + g.hiD + '" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.6" stroke-linecap="round" filter="url(#' + id + 'f1)"/>' +
       '<path d="' + g.hiD + '" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".9" stroke-linecap="round"/>';
     if (g.band) s += '<path d="' + g.bandD + '" fill="url(#' + id + 'mk)" opacity=".92"/>';
@@ -737,15 +741,17 @@
       '</defs>' +
       '<g class="st-floor">' + floorSVG(g, id, "url(#" + id + "k)") + '</g>' + saucerSVG(g, id) + '<g class="st-side"></g>' +
       '<g class="st-glass">' + (g.opaque ? cupBodySVG(g, id) : backSVG(g, id)) +
+      '<clipPath id="' + id + 'spd"><rect class="sp-clip2" x="-80" y="400" width="400" height="500"/></clipPath><g clip-path="url(#' + id + 'spd)"><g class="st-spoon2"></g></g>' +
       '<g class="st-liq" clip-path="url(#' + id + (g.opaque ? "rc" : "c") + ')">' +
       '<path class="l-body" fill="url(#' + id + 'b)"/><path class="l-band" fill="url(#' + id + 'bd)" opacity="0"/><path class="l-tint" fill="#1F4BFF" opacity="0"/><path class="l-edge" fill="url(#' + id + 'e)"/><path class="l-vert" fill="url(#' + id + 'v)"/><path class="l-tr" fill="url(#' + id + 'tr)"/>' +
       '<ellipse class="l-glow" fill="url(#' + id + 'ig)" opacity="0"/><path class="l-jet" fill="url(#' + id + 'jg)"/>' +
       '<g class="l-blobs"></g><g class="l-seeds"></g><g class="l-ice"></g><g class="l-bub"></g>' +
       '<path class="l-under" fill="#000" opacity=".2"/>' +
       '<path class="l-surf"/><ellipse class="l-spec" fill="url(#' + id + 'sp)" opacity="0"/><path class="l-men" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".9"/>' +
+      '<g class="l-vortex" opacity="0"><ellipse class="vx-c" fill="#000" opacity=".22"/><path class="vx-a" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1" stroke-linecap="round"/><path class="vx-b" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/></g>' +
       '<g class="l-mousse" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-opacity=".7" stroke-width=".25" opacity="0"><circle cx="38.2" cy="4.0" r="0.7"/><circle cx="34.5" cy="7.8" r="1.6"/><circle cx="34.8" cy="12.3" r="1.3"/><circle cx="34.5" cy="16.9" r="1.0"/><circle cx="29.7" cy="19.2" r="0.7"/><circle cx="28.4" cy="23.5" r="1.6"/><circle cx="26.5" cy="27.8" r="1.3"/><circle cx="21.3" cy="28.3" r="1.0"/><circle cx="18.6" cy="31.9" r="0.7"/><circle cx="15.3" cy="35.2" r="1.6"/><circle cx="10.2" cy="33.9" r="1.3"/><circle cx="6.5" cy="36.3" r="1.0"/><circle cx="2.3" cy="38.3" r="0.7"/><circle cx="-2.1" cy="35.3" r="1.6"/><circle cx="-6.5" cy="36.3" r="1.3"/><circle cx="-11.1" cy="36.8" r="1.0"/><circle cx="-14.1" cy="32.5" r="0.7"/><circle cx="-18.6" cy="31.9" r="1.6"/><circle cx="-23.1" cy="30.7" r="1.3"/><circle cx="-24.4" cy="25.6" r="1.0"/><circle cx="-28.4" cy="23.5" r="0.7"/><circle cx="-32.2" cy="20.8" r="1.6"/><circle cx="-31.8" cy="15.6" r="1.3"/><circle cx="-34.8" cy="12.3" r="1.0"/><circle cx="-37.5" cy="8.5" r="0.7"/><circle cx="-35.2" cy="3.7" r="1.6"/></g>' +
       '<path class="l-foam"/><path class="l-ftop"/><g class="l-fbub" fill="#fff" fill-opacity=".55" stroke="#000" stroke-opacity=".1" stroke-width=".3" opacity="0"><circle cx="5.6" cy="0.0" r="0.9"/><circle cx="-7.1" cy="6.5" r="1.7"/><circle cx="1.1" cy="-12.4" r="2.6"/><circle cx="9.0" cy="11.7" r="1.3"/><circle cx="-16.5" cy="-2.9" r="2.2"/><circle cx="15.6" cy="-9.9" r="0.9"/><circle cx="-5.2" cy="19.4" r="1.7"/><circle cx="-10.0" cy="-19.2" r="2.6"/><circle cx="21.6" cy="7.9" r="1.3"/><circle cx="-22.5" cy="9.3" r="2.2"/><circle cx="10.8" cy="-23.2" r="0.9"/><circle cx="8.0" cy="25.5" r="1.7"/><circle cx="-24.2" cy="-13.9" r="2.6"/><circle cx="28.3" cy="-6.3" r="1.3"/><circle cx="-17.2" cy="24.6" r="2.2"/><circle cx="-4.1" cy="-30.8" r="0.9"/><circle cx="24.5" cy="20.6" r="1.7"/><circle cx="-33.0" cy="1.4" r="2.6"/><circle cx="24.0" cy="-24.0" r="1.3"/><circle cx="-1.5" cy="34.8" r="2.2"/><circle cx="-23.0" cy="-27.4" r="0.9"/><circle cx="36.3" cy="4.8" r="1.7"/></g><g class="l-float"></g></g>' +
-      '<g class="st-gback"></g><g class="st-spoon"></g><g clip-path="url(#' + id + 'c)"><path class="st-veil" fill="url(#' + id + 'b)" opacity=".82"/></g>' +
+      '<g class="st-gback"></g><clipPath id="' + id + 'spc"><rect class="sp-clip" x="-80" y="-260" width="400" height="260"/></clipPath><g clip-path="url(#' + id + 'spc)"><g class="st-spoon"></g></g><g clip-path="url(#' + id + 'c)"><path class="st-veil" fill="url(#' + id + 'b)" opacity="0"/></g>' +
       '<g class="st-stream"' + (g.opaque ? ' clip-path="url(#' + id + 'sc)"' : "") + '></g>' +
       '<g class="st-dew" clip-path="url(#' + id + 'o)" opacity="0"></g>' +
       (g.opaque ? cupRimSVG(g) : frontSVG(g, id)) +
@@ -764,7 +770,8 @@
     this.$grad = q("#" + id + "b"); this.$stops = Array.prototype.slice.call(this.$grad.querySelectorAll("stop"));
     this.$k0 = q(".k0"); this.$k1 = q(".k1");
     this.$band = q(".l-band"); this.$bgrad = q("#" + id + "bd"); this.$bstops = Array.prototype.slice.call(this.$bgrad.querySelectorAll("stop")); this.$veil = q(".st-veil");
-    this.bandK = 0; this.stirX = null;
+    this.bandK = 0; this.stirX = null; this.vortex = 0;
+    this.$spoon2 = q(".st-spoon2"); this.$spclip = q(".sp-clip"); this.$spclip2 = q(".sp-clip2"); this.$vortex = q(".l-vortex"); this.$vxc = q(".vx-c"); this.$vxa = q(".vx-a"); this.$vxb = q(".vx-b");
     this.$glow = q(".l-glow"); this.$jet = q(".l-jet"); this.$under = q(".l-under"); this.$spec = q(".l-spec"); this.$mousse = q(".l-mousse"); this.$fbub = q(".l-fbub"); this.$dew = q(".st-dew");
     this.$j0 = q(".j0"); this.$j1 = q(".j1");
     this.$caustic.setAttribute("opacity", "0");
@@ -1054,17 +1061,20 @@
       }
       var stir = !g.opaque && !self.item.tea && !latte;
       var spoon = stir ? self.vessel("barspoon", { c: "#C9CDD2" }, self.$spoon) : null;
+      var spoon2 = stir ? self.vessel("barspoon", { c: "#C9CDD2" }, self.$spoon2) : null;
+      var setSp = function (x, y, r, o) { spoon.set(x, y, r, o, 0.92); spoon2.set(x + (x - 120) * 0.14 + 1.6, y + 1, r * 1.15, o * 0.8, 0.98); };
       var ys0 = self.surfaceY();
       var tipY = clamp(ys0 + (g.bot - ys0) * 0.55, g.rim + 10, g.bot - 6);
       if (stir) Snd.mix();
       var swirlT = 0;
       if (stir) self.stirX = 120;
       return self.tween(stir ? 420 / sp : 10, function (p) {
-        if (spoon) spoon.set(120, lerp(tipY - 130, tipY, easeOutExpo(p)), 0, Math.min(1, p * 2), 0.92);
+        if (spoon) setSp(120, lerp(tipY - 130, tipY, easeOutExpo(p)), 0, Math.min(1, p * 2));
       }, linear).then(function () {
-        return self.tween((stir ? 1200 : 900) / sp, function (p) {
-          var rr = rAt(g, tipY) * 0.42, w = Math.sin(p * Math.PI * 6) * Math.sin(Math.min(1, p * 4) * Math.PI / 2);
-          if (spoon) { self.stirX = 120 + w * rr * (1 - p * 0.3); spoon.set(self.stirX, tipY + Math.cos(p * Math.PI * 6) * 2, w * 4, 1, 0.92); }
+        return self.tween((stir ? 1700 : 900) / sp, function (p) {
+          var env = Math.sin(Math.min(1, p * 3.2) * Math.PI / 2) * (1 - Math.max(0, p - 0.8) * 2.2), ang = p * Math.PI * 9;
+          var rr = rAt(g, tipY) * 0.46, w = Math.sin(ang) * env;
+          if (spoon) { self.stirX = 120 + w * rr; setSp(self.stirX, tipY + Math.cos(ang) * 2.4 * env, w * 5, 1); self.vortex = env; self.tv += Math.cos(ang) * 0.05; }
           self.mixM = lerp(m0, 1, smooth(p));
           if (latte) self.bandK = smooth(p);
           self.tint = tint0 * (1 - p);
@@ -1073,7 +1083,12 @@
           if (stir) { self.agit = 1.1; swirlT += 1; if (swirlT % 7 === 0) self.swirl(); }
         }, linear);
       }).then(function () {
-        if (spoon) self.tween(380 / sp, function (p) { self.stirX = 120; spoon.set(120, lerp(tipY, tipY - 150, easeIn(p)), 0, 1 - smooth(p), 0.92); }, linear).then(function () { spoon.remove(); self.stirX = null; });
+        if (spoon) {
+          var sx0 = self.stirX, vx0 = self.vortex;
+          self.tween(460 / sp, function (p) { self.stirX = lerp(sx0, 120, smooth(p)); setSp(self.stirX, lerp(tipY, tipY - 150, easeIn(p)), 0, 1 - smooth(p)); }, linear).then(function () { spoon.remove(); spoon2.remove(); self.stirX = null; });
+          self.tween(1300, function (p) { self.vortex = vx0 * (1 - smooth(p)); if (p >= 1) self.vortex = 0; }, linear);
+          for (var dr = 0; dr < 3; dr++) self.splash(sx0, self.surfaceY(), css(self.final));
+        }
         self.done = true;
         Snd.complete();
         self.glint();
@@ -1248,8 +1263,7 @@
           this.$band.setAttribute("d", ld); this.$band.setAttribute("opacity", this.bandK.toFixed(3));
           this.$bgrad.setAttribute("y1", f1(ys - rs * K)); this.$bgrad.setAttribute("y2", f1(g.bot));
         }
-        if (this.stirX != null) this.$veil.setAttribute("d", "M" + f1(this.stirX - 5) + "," + f1(ys + 1.5) + "h10V" + f1(g.bot + 2) + "h-10Z");
-        else this.$veil.setAttribute("d", "");
+        if (this.stirX != null) { this.$spclip.setAttribute("height", f1(260 + ys + 0.5)); this.$spclip2.setAttribute("y", f1(ys)); }
       }
       col = this.paintGradient(ys, ys - rs * K);
       if (col && !g.opaque) {
@@ -1267,6 +1281,14 @@
       this.$surf.setAttribute("fill", css(top));
       this.$men.setAttribute("d", g.opaque ? "" : ell(120, ys, rs, rs * K, 14, 166, 14, "M", tilt, rip, ph));
       this.$tint.setAttribute("opacity", this.tint.toFixed(3));
+      if (this.vortex > 0.01 && !g.opaque) {
+        var vtx = this.vortex, vta = t * 520, vtr = rs * 0.62, vtc = 120 + (this.stirX != null ? (this.stirX - 120) * 0.25 : 0);
+        this.$vortex.setAttribute("opacity", Math.min(1, vtx).toFixed(2));
+        this.$vxc.setAttribute("cx", f1(vtc)); this.$vxc.setAttribute("cy", f1(ys + 0.6)); this.$vxc.setAttribute("rx", f1(rs * 0.2 * vtx)); this.$vxc.setAttribute("ry", f1(Math.max(0.5, rs * K * 0.2 * vtx)));
+        this.$vxa.setAttribute("d", ell(vtc, ys, vtr, vtr * K, vta, vta + 150, 10, "M") + ell(vtc, ys, vtr, vtr * K, vta + 180, vta + 330, 10, "M"));
+        this.$vxb.setAttribute("d", ell(vtc, ys, vtr * 0.55, vtr * 0.55 * K, vta * 1.3 + 60, vta * 1.3 + 200, 8, "M") + ell(vtc, ys, vtr * 1.32, vtr * 1.32 * K, vta * 0.8 + 20, vta * 0.8 + 110, 8, "M"));
+      } else if (this._vx !== 0) { this.$vortex.setAttribute("opacity", "0"); }
+      this._vx = this.vortex > 0.01 ? 1 : 0;
       if (!g.opaque) {
         var yu = Math.min(g.bot, ys + 3.4), ru = rAt(g, yu), hh = g.bot - ys;
         this.$under.setAttribute("d", hh > 6 ? ell(120, ys, rs, rs * K, 0, 180, 14, "M", tilt, rip, ph) + ell(120, yu, ru, ru * K, 180, 0, 14, "L", tilt) + "Z" : "");
@@ -1313,7 +1335,8 @@
     for (i = 0; i < this.ice.length; i++) {
       var c = this.ice[i];
       var cy = lf > 0.01 ? iceY(c, ys) + Math.sin(t * 1.5 + c.ph) * 0.9 * Math.min(1, this.agit + 0.4) : c.rest;
-      c.el.setAttribute("transform", "translate(" + f1(c.x) + " " + f1(cy) + ") rotate(" + f1(c.rot + Math.sin(t * 0.9 + c.ph) * 2.5) + ")");
+      var cox = this.vortex > 0.01 ? Math.sin(t * 7.5 + c.ph * 2.3) * rs * 0.2 * this.vortex : 0;
+      c.el.setAttribute("transform", "translate(" + f1(c.x + cox) + " " + f1(cy) + ") rotate(" + f1(c.rot + Math.sin(t * 0.9 + c.ph) * 2.5 + cox * 1.6) + ")");
       var sub = lf > 0.01 && cy > ys - c.s * 0.1;
       if (sub !== c.sub || (sub && col && (now % 6 < 1))) {
         c.sub = sub;
@@ -1417,7 +1440,7 @@
       } else { st.el.setAttribute("d", ""); st.hl.setAttribute("d", ""); st.sh.setAttribute("d", ""); }
       var pouring = st.head > 0.99 && st.tail < 0.01;
       if (pouring) {
-        if (!st.hit) { st.hit = true; this.kick(0.45); for (var bi = 0; bi < 3; bi++) this.splash(st.lx, yi, st.c); this.ripple(st.lx, yi); }
+        if (!st.hit) { st.hit = true; this.kick(0.5); for (var bi = 0; bi < 5; bi++) this.splash(st.lx, yi, st.c, 1.35); this.ripple(st.lx, yi); this.ripple(st.lx, yi, 0.6); }
         this.tv += (Math.random() - 0.5) * 6 * dt * 10;
         this.agit = Math.max(this.agit, 0.7);
         if (Math.random() < dt * (st.visc ? 5 : 16)) this.splash(st.lx, yi, st.c);
@@ -1490,17 +1513,18 @@
     this.raf = requestAnimationFrame(this.loop);
   };
 
-  SP.splash = function (x, y, c) {
+  SP.splash = function (x, y, c, k) {
+    k = k || 1;
     for (var i = 0; i < 2; i++) {
-      var el = this.mk("circle", { r: (0.7 + Math.random() * 1.1).toFixed(2), fill: c }, this.$fx);
-      this.parts.push({ el: el, x: x + (Math.random() * 6 - 3), y: y - 1, vx: (Math.random() * 2 - 1) * 46, vy: -50 - Math.random() * 60, g: 620, life: 0.45, kind: "splash" });
+      var el = this.mk("circle", { r: (0.7 + Math.random() * 1.1).toFixed(2), fill: c, stroke: "#fff", "stroke-opacity": ".45", "stroke-width": ".35" }, this.$fx);
+      this.parts.push({ el: el, x: x + (Math.random() * 6 - 3), y: y - 1, vx: (Math.random() * 2 - 1) * 46 * k, vy: (-50 - Math.random() * 60) * k, g: 620, life: 0.45 * k, kind: "splash" });
     }
   };
-  SP.ripple = function (x, y) {
+  SP.ripple = function (x, y, kR) {
     if (this.parts.length > 40) return;
     var el = this.mk("ellipse", { cx: x, cy: y, rx: 1, ry: 0.3, fill: "none", stroke: "#fff", "stroke-width": ".7" }, this.$liq);
     var rs = rAt(this.g, y);
-    this.parts.push({ el: el, x: x, y: y, life: 0.8, kind: "ripple", R: Math.min(22, rs * 0.6) });
+    this.parts.push({ el: el, x: x, y: y, life: 0.8 * (kR ? 1.3 : 1), kind: "ripple", R: Math.min(22, rs * 0.6) * (kR || 1) });
   };
 
   SP.destroy = function () {

@@ -55,6 +55,12 @@
   window.addEventListener("hashchange", function () { render(); });
   window.addEventListener("scroll", function () { document.body.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
 
+  var DEPTH = { home: 0, section: 1, errors: 1, study: 2, quiz: 2, results: 3 };
+  function routeBar() {
+    var b = $("#rbar");
+    if (!b) { b = document.createElement("div"); b.id = "rbar"; b.className = "rbar"; b.setAttribute("aria-hidden", "true"); document.body.appendChild(b); }
+    b.classList.remove("run"); void b.offsetWidth; b.classList.add("run");
+  }
   function destroyStages() {
     clearTimeout(app.liveT);
     app.liveT = null;
@@ -68,6 +74,8 @@
     opts = opts || {};
     var route = parse();
     var view = $("#view");
+    var prevR = document.body.dataset.route, nextR = DEPTH[route.r] != null ? route.r : "home";
+    view.dataset.dir = DEPTH[nextR] >= (DEPTH[prevR] || 0) ? "fwd" : "back";
     if (tour && route.r !== "home") endTour(false);
     closeSheet(true);
     closeModal();
@@ -85,7 +93,8 @@
       }
       if (html == null) { html = viewHome(); route.r = "home"; if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/"); }
       view.innerHTML = html;
-      view.classList.remove("leaving");
+      view.classList.remove("leaving", "entering");
+      if (!opts.instant && !opts.keepScroll && !G.REDUCE) { void view.offsetWidth; view.classList.add("entering"); routeBar(); }
       document.body.dataset.route = route.r;
       if (!opts.keepScroll) window.scrollTo(0, 0);
       if (route.r === "quiz") showQuestion(app.q, { restore: true, first: true });
