@@ -202,6 +202,8 @@
   }
 
   var GEN = {};
+  /* знакомство с новой позицией: карточка без оценки, за ней сразу проверка */
+  GEN.intro = function (item) { return Q("intro", item, "intro", [], []); };
 
   GEN.pickDrink = function (item) {
     var sec = N.SEC[item.s];
@@ -383,6 +385,7 @@
 
   /* ---------------- выбор типа ---------------- */
   var ELIG = {
+    intro: function () { return true; },
     pickDrink: function (it) { return !it.tea; },
     hasIngredient: function (it) { return !it.tea; },
     notIngredient: function (it) { return !it.tea && it.keys.length >= 3; },
@@ -441,6 +444,26 @@
   /* ---------------- планы сессий ---------------- */
   function boxOf(id) { return (Store.d.items[id] || { b: 0 }).b; }
   function seenOf(id) { return !!(Store.d.items[id] && Store.d.items[id].t); }
+  /* интервальное повторение: чем выше коробка, тем позже позиция вернётся */
+  var MIN = 60000, GAP = [0, 10 * MIN, 6 * 60 * MIN, 24 * 60 * MIN, 3 * 24 * 60 * MIN, 7 * 24 * 60 * MIN];
+  var CHUNK = 4;
+  function isDue(id, now) { var st = Store.d.items[id]; return !!(st && st.t && (st.d || 0) <= (now || Date.now())); }
+  function weakW(it) { return [it.id, Math.pow(6 - Math.min(5, boxOf(it.id)), 1.5) * (isDue(it.id) ? 2 : 1)]; }
+  function firstType(it) { return ELIG.build(it) ? "build" : undefined; }
+  /* новые позиции порциями: карточка, сразу проверка, через пару вопросов ещё раз, в конце общий круг */
+  function introBlock(fresh, olds) {
+    var plan = [], oi = 0;
+    fresh.forEach(function (it, i) {
+      plan.push({ item: it.id, type: "intro" }, { item: it.id, type: firstType(it) });
+      if (i >= 1) plan.push({ item: fresh[i - 1].id });
+      if (i >= 1 && oi < olds.length) plan.push({ item: olds[oi++] });
+    });
+    var tail = shuffle(fresh.map(function (it) { return it.id; }).concat(olds.slice(oi)));
+    var lastId = plan.length ? plan[plan.length - 1].item : null;
+    if (tail.length > 1 && tail[0] === lastId) tail.push(tail.shift());
+    tail.forEach(function (id) { plan.push({ item: id }); });
+    return plan;
+  }
 
   function noRepeats(plan) {
     for (var i = 1; i < plan.length; i++) {
@@ -459,6 +482,12 @@
     var m = cfg.mode, plan = [];
     if (m === "train") {
       var items = N.SEC[cfg.sec].items;
+      var unseen = items.filter(function (it) { return !seenOf(it.id); });
+      if (unseen.length) {
+        var known = items.filter(function (it) { return seenOf(it.id); });
+        var fresh = unseen.slice(0, unseen.length <= CHUNK + 1 ? unseen.length : CHUNK);
+        return introBlock(fresh, wsample(known.map(weakW), Math.min(3, known.length)));
+      }
       var n = clamp(items.length * 2, 8, 14);
       plan = shuffle(items.slice()).map(function (it) { return { item: it.id }; });
       /* конструктор с первого вопроса и примерно на каждой третьей позиции первого круга */
@@ -488,12 +517,22 @@
       return noRepeats(shuffle(plan));
     }
     if (m === "smart") {
-      var e2 = N.ALL.map(function (it) {
-        var b = Math.min(5, boxOf(it.id));
-        return [it.id, Math.pow(5 - b, 2) + 1 + (seenOf(it.id) ? 0 : 2)];
-      });
-      plan = wsample(e2, 12).map(function (id) { return { item: id }; });
-      return noRepeats(plan);
+      /* сначала то, что пора повторить, затем порция новых, остаток добирается слабыми */
+      var now = Date.now(), used = {};
+      var due = N.ALL.filter(function (it) { return seenOf(it.id) && isDue(it.id, now); })
+        .sort(function (a, b) { return (boxOf(a.id) - boxOf(b.id)) || ((Store.d.items[a.id].d || 0) - (Store.d.items[b.id].d || 0)); }).slice(0, 10);
+      plan = shuffle(due.map(function (it) { used[it.id] = 1; return { item: it.id }; }));
+      noRepeats(plan);
+      if (plan.length < 8) {
+        var fr = N.ALL.filter(function (it) { return !seenOf(it.id); }).slice(0, plan.length >= 4 ? 3 : CHUNK);
+        fr.forEach(function (it) { used[it.id] = 1; });
+        plan = plan.concat(introBlock(fr, []));
+      }
+      if (plan.length < 10) {
+        var rest = N.ALL.filter(function (it) { return seenOf(it.id) && !used[it.id]; }).map(weakW);
+        wsample(rest, Math.min(rest.length, 10 - plan.length)).forEach(function (id) { plan.push({ item: id }); });
+      }
+      return plan;
     }
     if (m === "errors") {
       var errs = Store.d.errors;
@@ -538,7 +577,7 @@
   var RETRY_MODES = { train: 1, build: 1, smart: 1, errors: 1, item: 1, retry: 1 };
 
   function createSession(cfg) {
-    return { cfg: cfg, plan: planFor(cfg), idx: 0, answers: [], streak: 0, best: 0, start: Date.now(), rq: {}, lastType: null };
+    return { cfg: cfg, plan: planFor(cfg), idx: 0, answers: [], streak: 0, best: 0, start: Date.now(), rq: {}, promo: {}, lastType: null };
   }
   function current(s) {
     if (s.idx >= s.plan.length) return null;
@@ -556,25 +595,28 @@
     s.answers.push(q);
     if (ok) { s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
     s.lastType = q.type;
-    record(q, ok, q.ui.detail);
+    record(q, ok, q.ui.detail, s);
     if (!ok && RETRY_MODES[s.cfg.mode] && q.item) {
       var c = s.rq[q.item] || 0;
       if (c < 2) {
         s.rq[q.item] = c + 1;
         var pos = Math.min(s.plan.length, s.idx + 4);
+        while (pos < s.plan.length && s.plan[pos - 1] && s.plan[pos - 1].type === "intro") pos++;
         var multiItem = q.type === "where" || q.type === "teaDecaf";
         s.plan.splice(pos, 0, { item: q.item, type: multiItem ? undefined : q.type, retry: true });
       }
     }
   }
 
-  function bump(id, ok, q, detail) {
+  function bump(id, ok, q, detail, s) {
     var st = Store.item(id);
     st.t = Date.now();
     var errs = Store.d.errors;
     if (ok) {
       st.c++;
-      st.b = Math.min(5, st.b + 1);
+      /* коробка растёт не чаще раза за сессию: подряд угаданное не считается выученным */
+      if (!s || !s.promo[id]) { st.b = Math.min(5, st.b + 1); if (s) s.promo[id] = 1; }
+      st.d = Date.now() + GAP[st.b];
       if (errs[id]) {
         errs[id].fix = (errs[id].fix || 0) + 1;
         if (errs[id].fix >= 2) delete errs[id];
@@ -582,22 +624,24 @@
     } else {
       st.w++;
       st.b = Math.max(0, st.b - 2);
+      st.d = Date.now();
+      if (s) s.promo[id] = 0;
       var prev = errs[id] || { n: 0 };
       errs[id] = { n: prev.n + 1, t: Date.now(), fix: 0, last: { type: q.type, picked: detail.picked || [], missed: detail.missed || [] } };
     }
   }
 
-  function record(q, ok, detail) {
+  function record(q, ok, detail, s) {
     if (q.type === "where" || q.type === "teaDecaf") {
       if (ok) {
         (detail.correctItems || []).forEach(function (id) { Store.item(id).c++; });
       } else {
         (detail.wrongItems || []).forEach(function (id) {
-          bump(id, false, q, { picked: [], missed: [] });
+          bump(id, false, q, { picked: [], missed: [] }, s);
         });
       }
     } else if (q.item) {
-      bump(q.item, ok, q, detail);
+      bump(q.item, ok, q, detail, s);
     }
     Store.save();
   }
@@ -633,8 +677,24 @@
     });
     return { mastered: m, total: items.length, pct: Math.round(sum / items.length * 100), started: started };
   }
+  function markSeen(id) {
+    var st = Store.item(id);
+    if (!st.t) { st.t = Date.now(); st.d = st.t; Store.save(); }
+  }
+  /* что полезнее всего сделать сейчас */
+  function nextStep() {
+    var now = Date.now(), due = 0, fresh = 0, firstNew = null, soon = 0;
+    N.ALL.forEach(function (it) {
+      if (!seenOf(it.id)) { fresh++; if (!firstNew) firstNew = it; return; }
+      if (isDue(it.id, now)) due++;
+      else { var d = Store.d.items[it.id].d; if (!soon || d < soon) soon = d; }
+    });
+    var kind = due >= 3 || (due && !fresh) ? "due" : fresh ? (fresh === N.ALL.length ? "start" : "new") : "keep";
+    return { kind: kind, due: due, fresh: fresh, sec: firstNew ? firstNew.s : null, wait: soon ? Math.max(0, soon - now) : 0 };
+  }
   function stats() {
     var s = statsFor(N.ALL);
+    s.due = nextStep().due;
     s.errors = Object.keys(Store.d.errors).length;
     s.bestFinal = Store.d.best.final;
     return s;
@@ -643,6 +703,6 @@
   N.Engine = {
     shuffle: shuffle, wsample: wsample, clamp: clamp,
     createSession: createSession, current: current, advance: advance, answer: answer, finish: finish,
-    stats: stats, statsFor: statsFor, canBuild: function (it) { return ELIG.build(it); }, mastery: mastery, numericIngs: numericIngs, WHERE: WHERE
+    stats: stats, statsFor: statsFor, nextStep: nextStep, markSeen: markSeen, isDue: isDue, CHUNK: CHUNK, canBuild: function (it) { return ELIG.build(it); }, mastery: mastery, numericIngs: numericIngs, WHERE: WHERE
   };
 })();

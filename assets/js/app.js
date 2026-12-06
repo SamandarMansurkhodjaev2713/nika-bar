@@ -202,17 +202,18 @@
 
   /* ---------------- главная ---------------- */
   function viewHome() {
-    var st = E.stats(), nErr = st.errors;
+    var st = E.stats(), nErr = st.errors, ns = E.nextStep();
     var h = '<section class="hero">' + lines((t("heroTitle1") + " " + t("heroTitle2")).split(" "), "hero-title d-xl") +
       '<div class="hero-side reveal" style="--i:3"><p class="lead">' + esc(t("heroText")) + "</p>" +
       '<div class="hero-live"><div class="niche" id="hlive" data-act="liveItem" role="button" tabindex="0"></div><div class="hero-cap fade" id="hcap"><b></b><span></span></div></div></div>' +
       '<div class="hero-prog reveal" style="--i:4">' + mq(st.pct) + '<div class="stats">' +
       '<div class="stat"><b data-count="' + st.mastered + '">0</b><span>' + esc(t("ofTotalMastered", st.total)) + "</span></div>" +
-      '<div class="stat"><b>' + nErr + "</b><span>" + esc(t("statErrors")) + "</span></div>" +
+      '<div class="stat"><b>' + st.due + "</b><span>" + esc(t("statDue")) + "</span></div>" +
       '<div class="stat"><b>' + (st.bestFinal != null ? st.bestFinal + "%" : "–") + "</b><span>" + esc(t("statBest")) + "</span></div></div></div>" +
-      '<div class="hero-cta reveal" style="--i:5"><button class="btn btn-primary" data-act="smart">' + esc(st.started ? t("ctaContinue") : t("ctaStart")) + GO() + "</button>" +
+      '<div class="hero-cta reveal" style="--i:5"><button class="btn btn-primary" data-act="smart">' + esc(ns.kind === "start" ? t("ctaStart") : ns.kind === "due" ? t("ctaDue", ns.due) : ns.kind === "new" ? t("ctaNew") : t("ctaKeep")) + GO() + "</button>" +
       '<button class="btn btn-line" data-act="final">' + esc(t("ctaFinal")) + "</button>" +
-      '<p class="note">' + esc(t("ctaHint")) + "</p></div></section>";
+      '<p class="note">' + esc(ns.kind === "start" ? t("hintStart") : ns.kind === "due" ? t("hintDue") : ns.kind === "new" ? t("hintNew", L(N.SEC[ns.sec])) : t("hintKeep")) + "</p></div></section>";
+    h += '<div class="dedic reveal" style="--i:6">' + I("heart", "dedic-heart") + '<p><span>' + esc(t("madeFor")) + '</span><b>' + esc(t("madeName")) + '</b></p><em>' + esc(t("loveHer")) + '</em></div>';
     h += '<div class="sec-head reveal" style="--i:6"><h2 class="h2">' + esc(t("sections")) + "</h2><span>" + esc(t("allPositions", N.ALL.length)) + '</span></div><div class="bento">';
     N.SECTIONS.forEach(function (s, i) {
       var ss = E.statsFor(s.items), hero = N.BY_ID[s.hero];
@@ -423,6 +424,10 @@
   function questionHTML(q) {
     var it = q.item ? N.BY_ID[q.item] : null, sec = q.sec ? N.SEC[q.sec] : null;
     var over = '<div class="q-over"><span class="label">' + esc(t("q_" + q.type)) + "</span>" + (sec ? '<span class="sec">' + esc(L(sec)) + "</span>" : "") + "</div>";
+    if (q.type === "intro") {
+      return '<div class="qcard intro-card">' + over + stageBox(it) + '<div class="intro-body">' + itemDetailsHTML(it) + '<p class="intro-tip">' + I("eye") + "<span>" + esc(t(it.tea ? "introTipTea" : "introTip")) + "</span></p></div></div>" +
+        '<div class="q-actions"><button class="btn btn-primary" data-act="introNext">' + esc(t("introNext")) + GO() + "</button></div>";
+    }
     if (q.mode === "build") return buildHTML(q, it, over);
     var h = '<div class="qcard">' + over + '<h2 class="q-prompt">' + promptHTML(q) + "</h2>";
     if (q.type === "pickDrink") {
@@ -477,6 +482,11 @@
     updateQuizTop();
     if (!opts.restore) window.scrollTo(0, 0);
     if (q.mode === "build") mountBuild(q);
+    if (q.type === "intro") {
+      E.markSeen(q.item);
+      var ibox = $(".stagebox", stage);
+      setTimeout(function () { if (app.q === q && ibox.isConnected) playIn(ibox, 1.25); }, opts.restore ? 0 : 320);
+    }
     if (opts.restore) {
       if (q.mode !== "build") {
         if (q.ui.answered) applyAnswerMarks(q);
@@ -797,6 +807,23 @@
       setTimeout(function () { if (app.session === s) showQuestion(nq); }, 230);
     } else showQuestion(nq);
   }
+  function onIntroNext() {
+    var s = app.session, q = app.q;
+    if (!s || !q || q.type !== "intro") return;
+    var nq = E.advance(s);
+    if (!nq) return finishSession();
+    var card = $("#qstage .qcard");
+    if (card && !G.REDUCE) {
+      card.classList.add("leave");
+      setTimeout(function () { if (app.session === s) showQuestion(nq); }, 230);
+    } else showQuestion(nq);
+  }
+  function fmtDur(ms) {
+    var m = Math.max(1, Math.round(ms / 60000));
+    if (m < 60) return t("durMin", m);
+    if (m < 60 * 36) return t("durHour", Math.round(m / 60));
+    return t("durDay", Math.round(m / 1440));
+  }
   function finishSession() {
     app.result = E.finish(app.session);
     app.q = null;
@@ -853,6 +880,8 @@
       '<div class="res-score" aria-label="' + r.pct + '%"><span class="ln"><span class="d-xl tnum" data-count="' + r.pct + '">0</span></span><sup class="reveal" style="--i:3">%</sup></div>' +
       '<div class="reveal" style="--i:2"><h1 class="res-title">' + esc(t("grade" + grade)) + '</h1><p class="res-text">' + esc(t("grade" + grade + "Text")) + "</p></div>" +
       '<div class="stats reveal" style="--i:3"><div class="stat"><b>' + r.correct + "/" + r.total + "</b><span>" + esc(t("correctCount")) + '</span></div><div class="stat"><b>' + r.best + "</b><span>" + esc(t("bestStreak")) + '</span></div><div class="stat"><b>' + fmtTime(r.time) + "</b><span>" + esc(t("timeSpent")) + "</span></div></div>";
+    var ns = E.nextStep();
+    if (ns.due || ns.wait) h += '<p class="res-next reveal" style="--i:4">' + I("retry") + "<span>" + esc(ns.due ? t("comeNow", ns.due) : t("comeBack", fmtDur(ns.wait))) + "</span></p>";
     h += '<div class="res-actions reveal" style="--i:4">' +
       (r.wrong.length ? '<button class="btn btn-primary" data-act="retryWrong">' + I("retry") + esc(t("retryErrors")) + "</button>" : "") +
       '<button class="btn ' + (r.wrong.length ? "btn-line" : "btn-primary") + '" data-act="again">' + esc(t("again")) + "</button>" +
@@ -998,6 +1027,7 @@
     bpour: onBuildPour,
     bhint: onHint,
     next: onNext,
+    introNext: onIntroNext,
     sprev: function () { studyGo(-1); },
     snext: function () { studyGo(1); },
     quit: function () { confirmBox(t("quitTitle"), t("quitText"), t("quitNo"), t("quitYes"), "quitYes"); },
@@ -1055,7 +1085,7 @@
         if (bt && !bt.disabled) bt.click();
       }
       if (e.key === "Enter") {
-        var c = $('[data-act="mcheck"]:not(:disabled), [data-act="bpour"]:not(:disabled)');
+        var c = $('[data-act="mcheck"]:not(:disabled), [data-act="bpour"]:not(:disabled), [data-act="introNext"]');
         if (c) { e.preventDefault(); c.click(); }
       }
     }
