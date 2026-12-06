@@ -315,6 +315,8 @@
       '<radialGradient id="' + id + 'ig"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
       '<radialGradient id="' + id + 'sp"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="' + id + 'ic" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".4" stop-color="#fff" stop-opacity=".05"/><stop offset=".72" stop-color="#fff" stop-opacity=".02"/><stop offset="1" stop-color="#fff" stop-opacity=".22"/></linearGradient>' +
+      '<radialGradient id="' + id + 'cl"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + id + 'rfl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
       '<linearGradient id="' + id + 'tb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>' +
       '<linearGradient id="' + id + 'sm" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".08"/><stop offset=".4" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient>' +
       '<radialGradient id="' + id + 'sh"><stop offset="0" stop-color="#000" stop-opacity=".62"/><stop offset=".6" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' +
@@ -324,7 +326,9 @@
   }
   function floorSVG(g, id, causticFill) {
     var w = g.foot ? g.foot.rx : g.saucer ? g.saucer.rx : g.rb + g.t;
-    return '<ellipse cx="120" cy="' + f1(g.floor) + '" rx="' + f1(w * 1.25) + '" ry="' + f1(5 + w * 0.05) + '" fill="url(#' + id + 'sh)"/>' +
+    return '<ellipse cx="120" cy="' + f1(g.floor + 1) + '" rx="' + f1(w * 2.3 + 16) + '" ry="' + f1(9 + w * 0.1) + '" fill="url(#' + id + 'cl)"/>' +
+      '<path d="M' + f1(120 - w * 0.86) + ',' + f1(g.floor + 1) + ' H' + f1(120 + w * 0.86) + ' L' + f1(120 + w * 0.7) + ',' + f1(g.floor + 30) + ' H' + f1(120 - w * 0.7) + ' Z" fill="url(#' + id + 'rfl)" filter="url(#' + id + 'f2)" opacity=".7"/>' +
+      '<ellipse cx="120" cy="' + f1(g.floor) + '" rx="' + f1(w * 1.25) + '" ry="' + f1(5 + w * 0.05) + '" fill="url(#' + id + 'sh)"/>' +
       '<ellipse class="st-caustic" cx="' + f1(128 + w * 0.4) + '" cy="' + f1(g.floor + 3) + '" rx="' + f1(w * 1.15 + 10) + '" ry="' + f1(6 + w * 0.06) + '" fill="' + causticFill + '"/>';
   }
   function saucerSVG(g, id) {

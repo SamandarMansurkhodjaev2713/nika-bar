@@ -100,7 +100,7 @@
   function animateMount(root) {
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
-        $$(".mq > i[data-w]", root).forEach(function (b) { b.style.width = b.dataset.w + "%"; });
+        $$(".mq > i[data-w], .path-bar > i[data-w]", root).forEach(function (b) { b.style.width = b.dataset.w + "%"; });
         $$("[data-count]", root).forEach(countUp);
       });
     });
@@ -202,6 +202,40 @@
   }
 
   /* ---------------- главная ---------------- */
+  function dedicHTML() {
+    var H = 'M60 102 C 22 74, 6 52, 6 33 C 6 17, 18 6, 33 6 C 45 6, 54 12, 60 22 C 66 12, 75 6, 87 6 C 102 6, 114 17, 114 33 C 114 52, 98 74, 60 102 Z', W = 'M-120 0 Q -105 -5 -90 0 T -60 0 T -30 0 T 0 0 T 30 0 T 60 0 T 90 0 T 120 0 T 150 0 T 180 0 T 210 0 T 240 0 V 130 H -120 Z';
+    return '<section class="dedic reveal" id="dedic" style="--i:6"><div class="dedic-glass"><svg viewBox="0 0 120 110" aria-hidden="true"><defs><clipPath id="dh"><path d="' + H + '"/></clipPath>' +
+      '<linearGradient id="dg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FF8FA3"/><stop offset="1" stop-color="#D2315A"/></linearGradient></defs>' +
+      '<path d="' + H + '" fill="#fff" fill-opacity=".04"/><g clip-path="url(#dh)"><g class="dedic-lvl"><path class="dedic-w2" d="' + W + '" fill="#FFC2CC" opacity=".55"/><path class="dedic-w1" d="' + W + '" fill="url(#dg)"/>' +
+      '<circle class="dedic-b b1" cx="42" cy="46" r="2"/><circle class="dedic-b b2" cx="64" cy="58" r="1.4"/><circle class="dedic-b b3" cx="80" cy="40" r="1.8"/></g>' +
+      '<path d="M-10 0 H130 V110 H-10 Z" fill="url(#dg)" opacity="0"/></g>' +
+      '<path d="' + H + '" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6"/>' +
+      '<path d="M20 30 C 21 20, 27 14, 36 13" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M100 36 C 100 46, 94 56, 86 64" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round"/></svg></div>' +
+      '<div class="dedic-text"><span class="dedic-over">' + esc(t("madeFor")) + '</span><b class="dedic-name">' + esc(t("madeName")) + '</b>' +
+      '<span class="dedic-love">' + I("heart") + esc(t("loveHer")) + '</span></div><p class="dedic-note">' + esc(t("dedicNote")) + '</p></section>';
+  }
+  function pathHTML(st, ns) {
+    var tot = st.total, bf = st.bestFinal;
+    var steps = [
+      { n: "Α", ti: t("path1"), d: t("path1d", ns.seen, tot), p: ns.seen / tot, done: ns.fresh === 0 },
+      { n: "Β", ti: t("path2"), d: t("path2d", st.mastered, tot), p: st.mastered / tot, done: st.mastered >= tot },
+      { n: "Γ", ti: t("path3"), d: t("path3d", bf), p: (bf || 0) / 100, done: bf >= 90 }
+    ];
+    var now = steps[0].done ? (steps[1].done ? 2 : 1) : 0;
+    var h = '<section class="path reveal" style="--i:6"><h2 class="h2">' + esc(t("pathTitle")) + '</h2><ol class="path-list">';
+    steps.forEach(function (x, i) {
+      h += '<li class="' + (x.done ? "done" : i === now ? "now" : "") + '"><span class="path-n">' + (x.done ? I("check") : x.n) + '</span><div><b>' + esc(x.ti) + (i === now && !x.done ? '<em>' + esc(t("pathNow")) + '</em>' : "") + '</b><p>' + esc(x.d) + '</p>' +
+        '<span class="path-bar"><i style="width:0" data-w="' + Math.round(Math.min(1, x.p) * 100) + '"></i></span></div></li>';
+    });
+    return h + "</ol></section>";
+  }
+  function endlessHTML() {
+    var b = Store.d.best.endless, P = 'M60 28 C 48 8, 12 8, 12 28 C 12 48, 48 48, 60 28 C 72 8, 108 8, 108 28 C 108 48, 72 48, 60 28 Z';
+    return '<button class="endless reveal" style="--i:6" data-act="endless"><svg class="inf" viewBox="0 0 120 56" aria-hidden="true"><path class="inf-bg" d="' + P + '"/><path class="inf-run" pathLength="100" d="' + P + '"/></svg>' +
+      '<span class="endless-body"><b>' + esc(t("endlessTitle")) + '</b><small>' + esc(t("endlessSub")) + '</small></span>' +
+      '<span class="endless-foot">' + (b ? '<em>' + esc(t("endlessBest", b)) + '</em>' : "<em></em>") + GO() + '</span></button>';
+  }
   function viewHome() {
     var st = E.stats(), nErr = st.errors, ns = E.nextStep();
     var h = '<section class="hero">' + lines((t("heroTitle1") + " " + t("heroTitle2")).split(" "), "hero-title d-xl") +
@@ -214,7 +248,7 @@
       '<div class="hero-cta reveal" style="--i:5"><button class="btn btn-primary" data-act="smart">' + esc(ns.kind === "start" ? t("ctaStart") : ns.kind === "due" ? t("ctaDue", ns.due) : ns.kind === "new" ? t("ctaNew") : t("ctaKeep")) + GO() + "</button>" +
       '<button class="btn btn-line" data-act="final">' + esc(t("ctaFinal")) + "</button>" +
       '<p class="note">' + esc(ns.kind === "start" ? t("hintStart") : ns.kind === "due" ? t("hintDue") : ns.kind === "new" ? t("hintNew", L(N.SEC[ns.sec])) : t("hintKeep")) + "</p></div></section>";
-    h += '<div class="dedic reveal" style="--i:6">' + I("heart", "dedic-heart") + '<p><span>' + esc(t("madeFor")) + '</span><b>' + esc(t("madeName")) + '</b></p><em>' + esc(t("loveHer")) + '</em></div>';
+    h += dedicHTML() + pathHTML(st, ns) + endlessHTML();
     h += '<div class="sec-head reveal" style="--i:6"><h2 class="h2">' + esc(t("sections")) + "</h2><span>" + esc(t("allPositions", N.ALL.length)) + '</span></div><div class="bento">';
     N.SECTIONS.forEach(function (s, i) {
       var ss = E.statsFor(s.items), hero = N.BY_ID[s.hero];
@@ -236,6 +270,13 @@
   }
   var LIVE = ["nazar", "negroni", "skifos", "strawberryMango", "aperol", "parfenon", "rbPomVanilla", "zevs", "margarita", "pistachioLatte", "ikram", "whiskeySour"];
   function mountHome(delay) {
+    var dd = $("#dedic");
+    if (dd) {
+      if (window.IntersectionObserver && !G.REDUCE) {
+        var dio = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { dd.classList.add("on"); dio.disconnect(); } }, { threshold: 0.35 });
+        dio.observe(dd);
+      } else dd.classList.add("on");
+    }
     var ids = LIVE.filter(function (id) { return N.BY_ID[id]; });
     if (!ids.length) return;
     var next = function () {
@@ -377,6 +418,11 @@
     var total = s.plan.length, done = s.idx + (app.q && app.q.ui.answered ? 1 : 0);
     var bar = $("#qbar"); if (bar) bar.style.width = (done / total * 100).toFixed(1) + "%";
     var c = $("#qcount"); if (c) c.textContent = Math.min(total, s.idx + 1) + "/" + total;
+    if (s.cfg.mode === "endless") {
+      var an = s.answers.length, okN = s.answers.filter(function (x) { return x.ui.ok; }).length;
+      if (bar) bar.style.width = (s.streak ? ((s.streak % 10) || 10) * 10 : 0) + "%";
+      if (c) c.textContent = "№ " + (an + (app.q && !app.q.ui.answered ? 1 : 0)) + (an ? " · " + Math.round(okN / an * 100) + "%" : "");
+    }
     var st = $("#qstreak");
     if (st) {
       st.querySelector("b").textContent = s.streak;
@@ -793,7 +839,8 @@
     var last = s.idx >= s.plan.length - 1;
     var html = '<div class="fb-head"><div class="fb-ico">' + I(ok ? "check" : "xBold") + '</div><div><span class="fb-word">' + (ok ? "ΕΥΓΕ" : "ΠΑΛΙ") + '</span><h3 class="fb-title">' + esc(title) + "</h3></div></div>" +
       '<div class="fb-body">' + feedbackBody(q) + "</div>" +
-      '<button class="btn btn-primary btn-block" data-act="next">' + esc(last ? t("toResults") : t("next")) + GO() + "</button>";
+      '<button class="btn btn-primary btn-block" data-act="next">' + esc(last ? t("toResults") : t("next")) + GO() + "</button>" +
+      (s.cfg.mode === "endless" ? '<button class="link fb-stop" data-act="endFinish">' + esc(t("endlessStop")) + "</button>" : "");
     openSheet(html, ok ? "ok" : "bad", { light: true });
     var live = $("#live"); if (live) live.textContent = title;
   }
@@ -844,6 +891,7 @@
       case "errors": return t("errorsMode");
       case "retry": return t("retryErrors");
       case "smart": return t("smartTitle");
+      case "endless": return t("endlessMode");
       case "item": return L(N.BY_ID[cfg.item]);
     }
     return "";
@@ -1032,7 +1080,13 @@
     introNext: onIntroNext,
     sprev: function () { studyGo(-1); },
     snext: function () { studyGo(1); },
-    quit: function () { confirmBox(t("quitTitle"), t("quitText"), t("quitNo"), t("quitYes"), "quitYes"); },
+    quit: function () {
+      var s = app.session;
+      if (s && s.cfg.mode === "endless" && s.answers.length) return confirmBox(t("endlessQuit"), t("endlessQuitText"), t("quitNo"), t("endlessYes"), "endFinish");
+      confirmBox(t("quitTitle"), t("quitText"), t("quitNo"), t("quitYes"), "quitYes");
+    },
+    endless: function () { startSession({ mode: "endless" }); },
+    endFinish: function () { if (!app.session) return; closeModal(); closeSheet(true); if (app.session.answers.length) finishSession(); else ACT.quitYes(); },
     quitYes: function () {
       var cfg = app.session && app.session.cfg;
       closeModal();

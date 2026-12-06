@@ -478,6 +478,19 @@
     return plan;
   }
 
+  /* бесконечный квиз: весь бар подряд, чаще то, что пора повторить и что знаешь хуже */
+  function endlessBatch(plan, n) {
+    var now = Date.now(), recent = {}, out = [];
+    plan.slice(-7).forEach(function (e) { recent[e.item] = 1; });
+    var pool = N.ALL.filter(function (it) { return !recent[it.id]; }).map(function (it) {
+      var w = Math.pow(6 - Math.min(5, boxOf(it.id)), 1.3);
+      if (!seenOf(it.id)) w = 5;
+      else if (isDue(it.id, now)) w *= 2.5;
+      return [it.id, w];
+    });
+    wsample(pool, Math.min(n, pool.length)).forEach(function (id) { out.push({ item: id }); });
+    return out;
+  }
   function planFor(cfg) {
     var m = cfg.mode, plan = [];
     if (m === "train") {
@@ -534,6 +547,7 @@
       }
       return plan;
     }
+    if (m === "endless") return endlessBatch([], 8);
     if (m === "errors") {
       var errs = Store.d.errors;
       var ids = Object.keys(errs).sort(function (a, b) { return (errs[b].n - errs[a].n) || (errs[b].t - errs[a].t); });
@@ -574,7 +588,7 @@
   }
 
   /* ---------------- сессия ---------------- */
-  var RETRY_MODES = { train: 1, build: 1, smart: 1, errors: 1, item: 1, retry: 1 };
+  var RETRY_MODES = { train: 1, build: 1, smart: 1, errors: 1, item: 1, retry: 1, endless: 1 };
 
   function createSession(cfg) {
     return { cfg: cfg, plan: planFor(cfg), idx: 0, answers: [], streak: 0, best: 0, start: Date.now(), rq: {}, promo: {}, lastType: null };
@@ -585,7 +599,11 @@
     if (!e.q) e.q = generate(e, s);
     return e.q;
   }
-  function advance(s) { s.idx++; return current(s); }
+  function advance(s) {
+    s.idx++;
+    if (s.cfg.mode === "endless" && s.idx >= s.plan.length - 2) s.plan = s.plan.concat(endlessBatch(s.plan, 8));
+    return current(s);
+  }
 
   function answer(s, q, ok, detail) {
     if (q.ui.answered) return;
@@ -653,6 +671,10 @@
     var m = s.cfg.mode;
     var key = m === "exam" ? "exam:" + s.cfg.sec : m === "final" ? "final" : m === "expert" ? "expert" : m === "train" ? "train:" + s.cfg.sec : m === "build" ? "build:" + s.cfg.sec : null;
     if (key) Store.d.best[key] = Math.max(Store.d.best[key] || 0, pct);
+    if (m === "endless") {
+      Store.d.best.endless = Math.max(Store.d.best.endless || 0, s.best);
+      Store.d.best.endlessN = Math.max(Store.d.best.endlessN || 0, total);
+    }
     Store.d.sessions = (Store.d.sessions || 0) + 1;
     Store.save();
     return {
@@ -690,7 +712,7 @@
       else { var d = Store.d.items[it.id].d; if (!soon || d < soon) soon = d; }
     });
     var kind = due >= 3 || (due && !fresh) ? "due" : fresh ? (fresh === N.ALL.length ? "start" : "new") : "keep";
-    return { kind: kind, due: due, fresh: fresh, sec: firstNew ? firstNew.s : null, wait: soon ? Math.max(0, soon - now) : 0 };
+    return { kind: kind, due: due, fresh: fresh, seen: N.ALL.length - fresh, sec: firstNew ? firstNew.s : null, wait: soon ? Math.max(0, soon - now) : 0 };
   }
   function stats() {
     var s = statsFor(N.ALL);
