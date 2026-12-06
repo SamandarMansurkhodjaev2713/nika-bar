@@ -1,0 +1,1111 @@
+/* =========================================================================
+   NIKA. Бар-академия: интерфейс
+   ========================================================================= */
+(function () {
+  "use strict";
+  var N = window.NIKA, E = N.Engine, Store = N.Store, G = N.Glass, Snd = N.Sound, I = N.icon;
+
+  var app = { lang: Store.d.lang === "uz" ? "uz" : "ru", session: null, q: null, result: null, stages: [], sheet: null, modal: null, bstage: null, sheetStage: null, studyStage: null, liveT: null, liveIdx: 0, liveItem: null, bpending: 0 };
+  Snd.on = Store.d.sound !== false;
+  var STAGE_VB = "0 -24 240 324";
+
+  /* ---------------- помощники ---------------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function t(key) {
+    var v = N.T[key];
+    if (!v) return key;
+    var x = v[app.lang] != null ? v[app.lang] : v.ru;
+    if (typeof x === "function") return x.apply(null, Array.prototype.slice.call(arguments, 1));
+    return x;
+  }
+  function L(o) { return o ? (o[app.lang] != null ? o[app.lang] : o.ru) : ""; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function subOf(it) { return app.lang === "uz" && it.uz !== it.ru ? it.ru : ""; }
+  function ingMain(k) { return L(N.ING[k]); }
+  function ingSub(k) { var i = N.ING[k]; return app.lang === "uz" && i.uz !== i.ru ? i.ru : ""; }
+  function fmtNum(n) { return String(n).replace(".", ","); }
+  function amountText(e, k) {
+    if (e) {
+      if (e.u === "drop") return e.n + " " + t("drops");
+      if (e.u === "taste") return t("taste");
+      if (e.u === "top") return t("onTop");
+      if (typeof e.n === "number") return fmtNum(e.n) + " " + t("ml");
+    }
+    if (k && N.ING[k] && N.ING[k].kind === "garnish") return t("garnish");
+    return "";
+  }
+  function entryOf(it, k) { return (it.ing || []).filter(function (e) { return e.k === k; })[0]; }
+  function haptic(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* нет вибро */ } }
+  function sameSet(a, b) { if (a.length !== b.length) return false; var s = {}; a.forEach(function (x) { s[x] = 1; }); return b.every(function (x) { return s[x]; }); }
+  function fmtTime(ms) { var s = Math.round(ms / 1000), m = Math.floor(s / 60); return m + ":" + String(s % 60).padStart(2, "0"); }
+  function hl(s) { return '<span class="hl">' + esc(s) + "</span>"; }
+  function boxOf(it) { var st = Store.d.items[it.id]; return st ? Math.min(4, st.b) : 0; }
+  var GREEK = ["Α", "Β", "Γ", "Δ", "Ε", "Ζ", "Η", "Θ", "Ι", "Κ", "Λ", "Μ"];
+  var GO = function () { return I("arrowRight", "go"); };
+
+  /* ---------------- маршрутизация ---------------- */
+  function parse() {
+    var h = location.hash.replace(/^#\/?/, "");
+    var p = h.split("/");
+    return { r: p[0] || "home", a: p[1] ? decodeURIComponent(p[1]) : null };
+  }
+  function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+  window.addEventListener("hashchange", function () { render(); });
+  window.addEventListener("scroll", function () { document.body.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
+
+  function destroyStages() {
+    clearTimeout(app.liveT);
+    app.liveT = null;
+    app.stages.forEach(function (s) { s.destroy(); });
+    app.stages = [];
+    app.bstage = null;
+    app.studyStage = null;
+  }
+
+  function render(opts) {
+    opts = opts || {};
+    var route = parse();
+    var view = $("#view");
+    closeSheet(true);
+    closeModal();
+    var doRender = function () {
+      destroyStages();
+      if (app.io) { app.io.disconnect(); app.io = null; }
+      var html;
+      switch (route.r) {
+        case "section": html = N.SEC[route.a] ? viewSection(route.a) : null; break;
+        case "study": html = N.SEC[route.a] ? viewStudy(route.a) : null; break;
+        case "quiz": html = app.session && app.q ? viewQuiz() : null; break;
+        case "results": html = app.result ? viewResults() : null; break;
+        case "errors": html = viewErrors(); break;
+        default: html = viewHome(); route.r = "home";
+      }
+      if (html == null) { html = viewHome(); route.r = "home"; if (location.hash && location.hash !== "#/") history.replaceState(null, "", "#/"); }
+      view.innerHTML = html;
+      view.classList.remove("leaving");
+      document.body.dataset.route = route.r;
+      if (!opts.keepScroll) window.scrollTo(0, 0);
+      if (route.r === "quiz") showQuestion(app.q, { restore: true, first: true });
+      if (route.r === "study") mountStudy(route.a);
+      if (route.r === "results") mountResults();
+      if (route.r === "home") mountHome(opts.delay || 0);
+      animateMount(view);
+    };
+    if (opts.instant || !view.innerHTML.trim() || G.REDUCE) doRender();
+    else { view.classList.add("leaving"); setTimeout(doRender, 200); }
+  }
+
+  function animateMount(root) {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        $$(".mq > i[data-w]", root).forEach(function (b) { b.style.width = b.dataset.w + "%"; });
+        $$("[data-count]", root).forEach(countUp);
+      });
+    });
+  }
+  function countUp(el) {
+    var to = +el.dataset.count, t0 = performance.now(), d = 1300;
+    if (G.REDUCE || !to) { el.textContent = to; return; }
+    (function step(now) {
+      var p = Math.min(1, (now - t0) / d);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 4)));
+      if (p < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+
+  /* ---------------- общие куски ---------------- */
+  function mq(pct) { return '<div class="mq" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i data-w="' + pct + '"></i></div>'; }
+  function segs(items) { return '<div class="segs" aria-hidden="true">' + items.map(function (it) { return '<i class="b' + boxOf(it) + '"></i>'; }).join("") + "</div>"; }
+  function lines(words, cls) {
+    return '<h1 class="' + cls + '" aria-label="' + esc(words.join(" ")) + '">' + words.map(function (w, i) { return '<span class="ln" style="--i:' + i + '"><span>' + esc(w) + "</span></span>"; }).join("") + "</h1>";
+  }
+
+  function recipeHTML(it, marks) {
+    marks = marks || {};
+    var miss = marks.missed || {}, html = '<ul class="recipe">';
+    it.ing.forEach(function (e) {
+      var ing = N.ING[e.k], sub = ingSub(e.k);
+      html += '<li class="' + (miss[e.k] ? "miss" : "") + '" style="--c:' + ing.c + '"><span class="sw"></span><span class="nm"><span>' +
+        esc(ingMain(e.k)) + (e.note ? " (" + esc(L(e.note)) + ")" : "") + "</span>" + (miss[e.k] ? '<span class="tg">' + esc(t("missed")) + "</span>" : "") +
+        (sub ? "<small>" + esc(sub) + (e.note ? " (" + esc(e.note.ru) + ")" : "") + "</small>" : "") +
+        '</span><span class="amt">' + esc(amountText(e, e.k)) + "</span></li>";
+    });
+    (marks.extra || []).forEach(function (k) {
+      html += '<li class="extra" style="--c:' + N.ING[k].c + '"><span class="sw"></span><span class="nm"><span>' + esc(ingMain(k)) + '</span><span class="tg">' + esc(t("extra")) + '</span></span><span class="amt"></span></li>';
+    });
+    return html + "</ul>";
+  }
+  function hookHTML(it) {
+    return '<div class="hook"><div class="hook-h">' + I("bulb") + esc(t("howRemember")) + "<small>" + esc(t("hookTag")) + "</small></div><p>" + esc(L(it.hook)) + "</p></div>";
+  }
+  function teaNotesHTML(it) {
+    return '<div class="tags">' + L(it.notes).split(" · ").map(function (n) { return '<span class="tag">' + esc(n) + "</span>"; }).join("") + "</div>";
+  }
+  function herbalHTML(marks) {
+    marks = marks || {};
+    return '<ul class="recipe">' + N.HERBAL.map(function (h, i) {
+      var m = marks.missed && marks.missed[i];
+      return '<li class="' + (m ? "miss" : "") + '" style="--c:#C9A24A"><span class="sw"></span><span class="nm"><span>' + esc(L(h)) + "</span>" + (m ? '<span class="tg">' + esc(t("missed")) + "</span>" : "") + (app.lang === "uz" ? "<small>" + esc(h.ru) + "</small>" : "") + '</span><span class="amt"></span></li>';
+    }).join("") + (marks.extra || []).map(function (h) {
+      return '<li class="extra" style="--c:#EF5B3A"><span class="sw"></span><span class="nm"><span>' + esc(L(h)) + '</span><span class="tg">' + esc(t("extra")) + '</span></span><span class="amt"></span></li>';
+    }).join("") + "</ul>";
+  }
+  function itemDetailsHTML(it) {
+    var sub = subOf(it);
+    var h = '<div class="iname"><h3>' + esc(L(it)) + "</h3>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>";
+    if (it.tea) {
+      h += '<div class="tags"><span class="tag">' + esc(L(it.type)) + '</span><span class="tag">' + it.gr + " " + t("gr") + " " + t("perServing") + "</span>" + (it.decaf ? '<span class="tag ok">' + t("decaf") + "</span>" : "") + "</div>";
+      h += '<p class="tea-desc">' + esc(L(it.desc)) + "</p>" + teaNotesHTML(it);
+      if (it.id === "herbal") h += herbalHTML();
+    } else {
+      h += '<div class="tags">' + (it.y ? '<span class="tag">' + t("yield") + " " + it.y + " " + t("ml") + "</span>" : "") + '<span class="tag">' + t("ingCount", it.keys.length) + "</span></div>";
+      h += recipeHTML(it);
+    }
+    return h + hookHTML(it);
+  }
+  function stageBox(it, id) {
+    return '<div class="stagebox" data-id="' + it.id + '"><div class="niche"' + (id ? ' id="' + id + '"' : "") + ">" + G.mini(it, { vb: STAGE_VB }) + '</div><span class="pour-cap"></span>' +
+      '<button class="icon-btn replay" data-act="replay" aria-label="' + esc(t("replay")) + '">' + I("retry") + "</button></div>";
+  }
+  function captionFor(cap, it, k) {
+    if (!cap) return;
+    var ing = N.ING[k], a = amountText(entryOf(it, k), k);
+    cap.innerHTML = '<i class="sw" style="background:' + ing.c + '"></i><b>' + esc(L(ing)) + "</b>" + (a ? "<span>" + esc(a) + "</span>" : "");
+    cap.classList.add("on");
+  }
+  function autoPour(st, it, cap, speed) {
+    st.speed = speed || 1.4;
+    (it.tea ? ["tea_" + it.id] : it.keys).forEach(function (k) { st.pour(k); });
+    return st.complete(true).then(function () { if (cap) cap.classList.remove("on"); });
+  }
+  /* живая сцена в нише: заменяет статичный бокал и наливает напиток */
+  function playIn(box, speed) {
+    var host = $(".niche", box), cap = $(".pour-cap", box), it = N.BY_ID[box.dataset.id];
+    if (host._st) { host._st.destroy(); app.stages = app.stages.filter(function (s) { return s !== host._st; }); }
+    var mg = $(".mini-glass", host); if (mg) mg.remove();
+    var st = new G.Stage(host, it, { onPour: function (k) { captionFor(cap, it, k); } });
+    host._st = st;
+    app.stages.push(st);
+    autoPour(st, it, cap, speed);
+    return st;
+  }
+  function stopIn(box) {
+    var host = $(".niche", box), st = host._st;
+    if (!st) return;
+    st.destroy();
+    app.stages = app.stages.filter(function (s) { return s !== st; });
+    host._st = null;
+    host.insertAdjacentHTML("afterbegin", G.mini(N.BY_ID[box.dataset.id], { vb: STAGE_VB }));
+    var cap = $(".pour-cap", box); if (cap) cap.classList.remove("on");
+  }
+
+  /* ---------------- главная ---------------- */
+  function viewHome() {
+    var st = E.stats(), nErr = st.errors;
+    var h = '<section class="hero">' + lines((t("heroTitle1") + " " + t("heroTitle2")).split(" "), "hero-title d-xl") +
+      '<div class="hero-side reveal" style="--i:3"><p class="lead">' + esc(t("heroText")) + "</p>" +
+      '<div class="hero-live"><div class="niche" id="hlive" data-act="liveItem" role="button" tabindex="0"></div><div class="hero-cap fade" id="hcap"><b></b><span></span></div></div></div>' +
+      '<div class="hero-prog reveal" style="--i:4">' + mq(st.pct) + '<div class="stats">' +
+      '<div class="stat"><b data-count="' + st.mastered + '">0</b><span>' + esc(t("ofTotalMastered", st.total)) + "</span></div>" +
+      '<div class="stat"><b>' + nErr + "</b><span>" + esc(t("statErrors")) + "</span></div>" +
+      '<div class="stat"><b>' + (st.bestFinal != null ? st.bestFinal + "%" : "–") + "</b><span>" + esc(t("statBest")) + "</span></div></div></div>" +
+      '<div class="hero-cta reveal" style="--i:5"><button class="btn btn-primary" data-act="smart">' + esc(st.started ? t("ctaContinue") : t("ctaStart")) + GO() + "</button>" +
+      '<button class="btn btn-line" data-act="final">' + esc(t("ctaFinal")) + "</button>" +
+      '<p class="note">' + esc(t("ctaHint")) + "</p></div></section>";
+    h += '<div class="sec-head reveal" style="--i:6"><h2 class="h2">' + esc(t("sections")) + "</h2><span>" + esc(t("allPositions", N.ALL.length)) + '</span></div><div class="bento">';
+    N.SECTIONS.forEach(function (s, i) {
+      var ss = E.statsFor(s.items), hero = N.BY_ID[s.hero];
+      h += '<button class="tile reveal' + (i === 0 ? " big" : "") + '" style="--i:' + (7 + i) + '" data-act="section" data-id="' + s.id + '">' +
+        '<span class="tile-num">' + s.num + '</span><span class="tile-glass">' + G.mini(hero) + "</span>" +
+        '<span class="tile-body"><span class="tile-title">' + esc(L(s)) + "</span>" +
+        '<span class="tile-meta"><span>' + esc(t("positions", s.items.length)) + "</span><b>" + ss.pct + "%</b></span>" + segs(s.items) + "</span></button>";
+    });
+    var bestEx = Store.d.best.expert;
+    h += '<button class="tile wide reveal" style="--i:14" data-act="expert"><span class="tile-num">' + esc(t("expertLevel")) + "</span>" +
+      '<span class="tile-type"><b>50<i>/</i>25<i>/</i>20</b><span>' + esc(t("ml")) + "</span></span>" +
+      '<span class="tile-body"><span class="tile-title">' + esc(t("expertTitle")) + '</span><span class="tile-meta"><span>' + esc(t("expertSub")) + "</span>" + (bestEx != null ? "<b>" + bestEx + "%</b>" : "") + "</span></span></button>";
+    h += "</div>";
+    h += '<button class="row-link reveal' + (nErr ? " has" : "") + '" style="--i:15" data-act="errors"><span class="row-ico">' + I("retry") + "</span>" +
+      "<span><b>" + esc(t("errorsTitle")) + "</b><small>" + esc(t("errorsSub", nErr)) + "</small></span>" +
+      (nErr ? '<span class="badge">' + nErr + "</span>" : "<span></span>") + I("caretRight", "chev") + "</button>";
+    h += '<footer class="foot reveal" style="--i:16"><p>' + esc(t("footer")) + '</p><button class="link" data-act="reset">' + esc(t("reset")) + "</button></footer>";
+    return h;
+  }
+  var LIVE = ["nazar", "negroni", "skifos", "strawberryMango", "aperol", "parfenon", "rbPomVanilla", "zevs", "margarita", "pistachioLatte", "ikram", "whiskeySour"];
+  function mountHome(delay) {
+    var ids = LIVE.filter(function (id) { return N.BY_ID[id]; });
+    if (!ids.length) return;
+    var next = function () {
+      var host = $("#hlive"), cap = $("#hcap");
+      if (!host) return;
+      var it = N.BY_ID[ids[app.liveIdx++ % ids.length]];
+      app.liveItem = it.id;
+      host.setAttribute("aria-label", L(it));
+      cap.innerHTML = "<b>" + esc(L(it)) + "</b><span>" + esc(L(N.SEC[it.s])) + "</span>";
+      cap.classList.remove("fade");
+      var st = new G.Stage(host, it, {});
+      app.stages.push(st);
+      st.svg.style.transition = "opacity .5s";
+      st.speed = 1.2;
+      it.keys.forEach(function (k) { st.pour(k); });
+      st.complete(true).then(function () {
+        if (st.dead) return;
+        app.liveT = setTimeout(function () {
+          if (st.dead) return;
+          st.svg.style.opacity = "0";
+          cap.classList.add("fade");
+          app.liveT = setTimeout(function () {
+            st.destroy();
+            app.stages = app.stages.filter(function (s) { return s !== st; });
+            next();
+          }, 520);
+        }, G.REDUCE ? 4000 : 2600);
+      });
+    };
+    app.liveT = setTimeout(next, 350 + delay);
+  }
+
+  /* ---------------- раздел ---------------- */
+  function modeBtn(act, id, icon, title, desc, best, i, main) {
+    return '<button class="mode reveal' + (main ? " main" : "") + '" style="--i:' + i + '" data-act="' + act + '" data-id="' + id + '">' +
+      '<span class="mode-ico">' + I(icon) + "</span><span><b>" + esc(title) + "</b><small>" + esc(desc) + "</small></span>" +
+      (best != null ? '<span class="best">' + best + "%<small>" + esc(t("best")) + "</small></span>" : "<span></span>") + I("caretRight", "chev") + "</button>";
+  }
+  function hasBuild(s) { return s.items.some(function (it) { return E.canBuild(it); }); }
+  function viewSection(id) {
+    var s = N.SEC[id], ss = E.statsFor(s.items), hero = N.BY_ID[s.hero], B = Store.d.best, hb = hasBuild(s);
+    var h = '<div class="sec-top reveal"><button class="back" data-act="home">' + I("arrowLeft") + "<span>" + esc(t("back")) + '</span></button><span class="sec-num">' + s.num + "</span></div>" +
+      '<section class="sec-hero"><h1 class="d-l"><span class="ln"><span>' + esc(L(s)) + "</span></span></h1>" +
+      '<p class="sec-desc reveal" style="--i:1">' + esc(L(s.desc)) + '</p><div class="niche reveal" style="--i:2">' + G.mini(hero) + "</div>" +
+      '<div class="sec-prog reveal" style="--i:3"><div class="row"><span>' + esc(t("progress")) + "</span><b>" + esc(t("ofN", ss.mastered, ss.total)) + "</b></div>" + segs(s.items) + "</div></section>";
+    h += '<div class="sec-layout"><div><div class="modes">' +
+      modeBtn("study", id, "cards", t("study"), t("studyDesc"), null, 4) +
+      (hb ? modeBtn("build", id, "martini", t("build"), t("buildDesc"), B["build:" + id], 5, true) : "") +
+      modeBtn("train", id, "flask", t("train"), t("trainDesc"), B["train:" + id], 6, !hb) +
+      modeBtn("exam", id, "seal", t("exam"), t("examDesc"), B["exam:" + id], 7) + "</div>";
+    h += '<details class="cheat reveal" style="--i:8"><summary><span><b>' + esc(t("cheat")) + "</b><small>" + esc(t("cheatHint")) + "</small></span>" + I("caretDown") + "</summary><ul>" +
+      N.CHEAT[id].map(function (p) { return "<li>" + esc(L(p)) + "</li>"; }).join("") + "</ul></details></div>";
+    h += '<div><div class="items-head reveal" style="--i:9"><h2 class="h2">' + esc(t("itemsTitle")) + "</h2><span>" + s.items.length + '</span></div><div class="item-list">';
+    s.items.forEach(function (it, i) {
+      var b = boxOf(it), sub = subOf(it);
+      var meta = it.tea ? L(it.type) + ", " + it.gr + " " + t("gr") : t("ingCount", it.keys.length) + (it.y ? ", " + it.y + " " + t("ml") : "");
+      var lv = "";
+      for (var k = 0; k < 4; k++) lv += '<i class="' + (k < b ? "on" : "") + '"></i>';
+      h += '<button class="item-row reveal" style="--i:' + Math.min(22, 10 + i) + '" data-act="item" data-id="' + it.id + '">' + G.mini(it) +
+        "<span><b>" + esc(L(it)) + "</b><small>" + esc(sub ? sub + ", " + meta : meta) + "</small></span>" +
+        '<span class="lvl" aria-hidden="true">' + lv + "</span></button>";
+    });
+    return h + "</div></div></div>";
+  }
+
+  /* ---------------- изучение ---------------- */
+  function viewStudy(id) {
+    var s = N.SEC[id];
+    var h = '<div class="study-top reveal"><button class="back" data-act="section" data-id="' + id + '">' + I("arrowLeft") + "<span>" + esc(L(s)) + '</span></button><span class="study-count"><b id="scur">1</b> / ' + s.items.length + "</span></div>";
+    h += '<div class="study-track reveal" style="--i:1" id="strack">';
+    s.items.forEach(function (it, i) {
+      h += '<article class="scard' + (i ? "" : " active") + '" data-i="' + i + '">' + stageBox(it) + itemDetailsHTML(it) + "</article>";
+    });
+    h += "</div>";
+    h += '<div class="study-nav reveal" style="--i:2"><button class="icon-btn" data-act="sprev" aria-label="' + esc(t("prev")) + '">' + I("arrowLeft") + '</button><div class="segs" id="sdots">' +
+      s.items.map(function (x, i) { return '<i class="' + (i ? "" : "on") + '"></i>'; }).join("") +
+      '</div><button class="icon-btn" data-act="snext" aria-label="' + esc(t("nextCard")) + '">' + I("arrowRight") + "</button></div>";
+    h += '<button class="btn btn-primary btn-block reveal" style="--i:3" data-act="' + (hasBuild(s) ? "build" : "train") + '" data-id="' + id + '">' + esc(hasBuild(s) ? t("checkBuild") : t("checkYourself")) + GO() + "</button>";
+    return h;
+  }
+  function mountStudy() {
+    var track = $("#strack");
+    if (!track) return;
+    var cards = $$(".scard", track);
+    var activate = function (i) {
+      if (app.studyIdx === i) return;
+      if (app.studyIdx >= 0 && cards[app.studyIdx]) stopIn($(".stagebox", cards[app.studyIdx]));
+      app.studyIdx = i;
+      cards.forEach(function (c, k) { c.classList.toggle("active", k === i); });
+      $$("#sdots i").forEach(function (d, k) { d.classList.toggle("on", k <= i); });
+      var cur = $("#scur"); if (cur) cur.textContent = i + 1;
+      app.studyStage = playIn($(".stagebox", cards[i]), 1.5);
+    };
+    app.studyIdx = -1;
+    app.io = new IntersectionObserver(function (ents) {
+      ents.forEach(function (en) { if (en.isIntersecting && en.intersectionRatio > 0.6) activate(+en.target.dataset.i); });
+    }, { root: track, threshold: [0.6] });
+    cards.forEach(function (c) { app.io.observe(c); });
+    setTimeout(function () { if (app.studyIdx < 0 && $("#strack") === track) activate(0); }, 350);
+  }
+  function studyGo(d) {
+    var track = $("#strack");
+    if (!track) return;
+    var cards = $$(".scard", track);
+    var c = cards[Math.max(0, Math.min(cards.length - 1, (app.studyIdx < 0 ? 0 : app.studyIdx) + d))];
+    track.scrollTo({ left: c.offsetLeft - (track.clientWidth - c.clientWidth) / 2, behavior: G.REDUCE ? "auto" : "smooth" });
+  }
+
+  /* ---------------- лист позиции ---------------- */
+  function openItem(id) {
+    var it = N.BY_ID[id];
+    openSheet('<div class="isheet">' + stageBox(it) + '<div class="isheet-body">' + itemDetailsHTML(it) +
+      '<button class="btn btn-primary btn-block" data-act="practiceItem" data-id="' + id + '">' + esc(t("practiceThis")) + GO() + "</button></div></div>", "", { dismissable: true });
+    var box = $(".sheet .stagebox");
+    setTimeout(function () { if (app.sheet && box.isConnected) app.sheetStage = playIn(box, 1.4); }, 380);
+  }
+
+  /* ---------------- квиз ---------------- */
+  function startSession(cfg) {
+    if (cfg.mode === "final" && !cfg.named) return askName();
+    var s = E.createSession(cfg);
+    if (!s.plan.length && cfg.mode === "build") s = E.createSession(Object.assign({}, cfg, { mode: "train" }));
+    if (!s.plan.length) return;
+    app.session = s;
+    app.result = null;
+    app.q = E.current(s);
+    Snd.ac();
+    go("#/quiz");
+  }
+  function viewQuiz() {
+    return '<section class="quiz"><div class="qbar"><button class="icon-btn" data-act="quit" aria-label="' + esc(t("quitYes")) + '">' + I("x") + "</button>" +
+      '<div class="mq"><i id="qbar"></i></div><span class="qcount" id="qcount"></span><span class="qstreak zero" id="qstreak" aria-label="' + esc(t("streak")) + '">' + I("fire") + "<b>0</b></span></div>" +
+      '<div class="quiz-inner"><div class="qstage" id="qstage"></div></div></section>';
+  }
+  function updateQuizTop(pop) {
+    var s = app.session;
+    if (!s) return;
+    var total = s.plan.length, done = s.idx + (app.q && app.q.ui.answered ? 1 : 0);
+    var bar = $("#qbar"); if (bar) bar.style.width = (done / total * 100).toFixed(1) + "%";
+    var c = $("#qcount"); if (c) c.textContent = Math.min(total, s.idx + 1) + "/" + total;
+    var st = $("#qstreak");
+    if (st) {
+      st.querySelector("b").textContent = s.streak;
+      st.classList.toggle("zero", !s.streak);
+      if (pop && s.streak) { st.classList.remove("pop"); void st.offsetWidth; st.classList.add("pop"); }
+    }
+  }
+
+  function optLabel(o) {
+    switch (o.k) {
+      case "ing": return { main: ingMain(o.v), sub: ingSub(o.v), c: N.ING[o.v].c };
+      case "drink": case "tea": { var d = N.BY_ID[o.v]; return { main: L(d), sub: subOf(d) }; }
+      case "text": return { main: L(o.v), sub: app.lang === "uz" && o.v.ru !== o.v.uz && o.v.ru.length < 40 ? o.v.ru : "" };
+      case "num": return { main: fmtNum(o.v), unit: o.u === "g" ? t("gr") : t("ml") };
+      case "yes": return { main: t("yesHas") };
+      case "no": return { main: t("noHas") };
+    }
+    return { main: "?" };
+  }
+  function optText(o) { var l = optLabel(o); return l.main + (l.unit ? " " + l.unit : ""); }
+  function optById(q, id) { return q.options.filter(function (o) { return o.id === id; })[0]; }
+
+  function promptHTML(q) {
+    var it = q.item ? N.BY_ID[q.item] : null, dn = it ? hl(L(it)) : "";
+    switch (q.type) {
+      case "pickDrink": return t("p_pickDrink");
+      case "hasIngredient": return t("p_hasIngredient", dn);
+      case "notIngredient": return t("p_notIngredient", dn);
+      case "multi": return t("p_multi", dn);
+      case "where": return t("p_where", hl(ingMain(q.data.key)));
+      case "tf": return t("p_tf", dn, hl(ingMain(q.data.key)));
+      case "mlOf": return t("p_mlOf", dn, hl(ingMain(q.data.key)));
+      case "yieldOf": return t("p_yieldOf", dn);
+      case "mostOf": return t("p_mostOf", dn);
+      case "whichMl": return t("p_whichMl", dn, fmtNum(q.data.value));
+      case "teaByDesc": return t("p_teaByDesc");
+      case "teaType": return t("p_teaType", dn);
+      case "teaGrams": return t("p_teaGrams", dn);
+      case "teaNotes": return t("p_teaNotes", dn);
+      case "teaDecaf": return t("p_teaDecaf");
+      case "teaHerbal": return t("p_teaHerbal");
+      case "build": return (q.sec === "sig" || q.sec === "cls" || q.sec === "rb" ? t("buildOverCocktail") : t("buildOverDrink")) + ": " + dn;
+    }
+    return "";
+  }
+
+  function questionHTML(q) {
+    var it = q.item ? N.BY_ID[q.item] : null, sec = q.sec ? N.SEC[q.sec] : null;
+    var over = '<div class="q-over"><span class="label">' + esc(t("q_" + q.type)) + "</span>" + (sec ? '<span class="sec">' + esc(L(sec)) + "</span>" : "") + "</div>";
+    if (q.mode === "build") return buildHTML(q, it, over);
+    var h = '<div class="qcard">' + over + '<h2 class="q-prompt">' + promptHTML(q) + "</h2>";
+    if (q.type === "pickDrink") {
+      h += '<div class="q-recipe">' + it.ing.map(function (e) { return '<span style="--c:' + N.ING[e.k].c + '">' + (q.exam ? "" : "<i></i>") + esc(ingMain(e.k)) + "</span>"; }).join("") + "</div>";
+    }
+    if (q.type === "teaByDesc") h += '<blockquote class="q-quote">' + esc(L(it.desc)) + "</blockquote>";
+    if (q.mode === "multi") h += '<p class="q-sub">' + esc(t("severalAnswers")) + "</p>";
+    var cls = q.type === "tf" ? "tf" : q.options[0] && q.options[0].k === "num" ? "num" : "";
+    h += '<div class="opts ' + cls + '" role="group">';
+    q.options.forEach(function (o, i) {
+      var l = optLabel(o), sw = l.c && !q.exam;
+      h += '<button class="opt" data-act="opt" data-o="' + o.id + '">' +
+        '<span class="key"><span class="k">' + GREEK[i] + "</span>" + I("check", "i-ok") + I("xBold", "i-bad") + "</span>" +
+        '<span class="txt">' + esc(l.main) + (l.unit ? "<small>" + esc(l.unit) + "</small>" : "") + (l.sub ? "<small>" + esc(l.sub) + "</small>" : "") + "</span>" +
+        (sw ? '<span class="sw" style="--c:' + l.c + '"></span>' : "<span></span>") + "</button>";
+    });
+    h += "</div></div>";
+    if (q.mode === "multi") h += '<div class="q-actions"><button class="btn btn-primary" data-act="mcheck" disabled>' + esc(t("check")) + GO() + "</button></div>";
+    return h;
+  }
+
+  function buildHTML(q, it, over) {
+    var n = q.correct.length, sub = subOf(it), dots = "";
+    for (var i = 0; i < n; i++) dots += "<i></i>";
+    var h = '<div class="qcard build"><div class="bstage-wrap"><div class="bstage"><div class="niche" id="bstage"></div>' +
+      (q.exam ? "" : '<div class="bmeta"><span class="bcount"><span id="bcount">0</span><small>/' + n + '</small></span><span class="bsegs" id="bdots">' + dots + "</span></div>") +
+      '<span class="pour-cap" id="bcap"></span><span class="ready" id="bready"></span></div></div>' +
+      '<div class="bhead">' + over + "<h2>" + esc(L(it)) + "</h2>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>" +
+      '<p class="bhint" id="bhint">' + esc(q.exam ? t("buildHintExam") : t("buildHintTrain", n)) + '</p><div class="chips">';
+    q.options.forEach(function (o) {
+      var ing = N.ING[o.v], sb = ingSub(o.v);
+      h += '<button class="chip' + (q.exam ? " noc" : "") + '" data-act="chip" data-o="' + o.id + '" style="--c:' + ing.c + '">' + (q.exam ? "" : '<span class="sw"></span>') +
+        '<span class="lbl">' + esc(ingMain(o.v)) + (sb ? "<small>" + esc(sb) + "</small>" : "") + "</span>" + I("check", "st i-ok") + I("xBold", "st i-bad") + "</button>";
+    });
+    h += "</div></div>";
+    h += '<div class="q-actions">' + (q.exam
+      ? '<button class="btn btn-primary" data-act="bpour" disabled>' + I("drop") + esc(t("pour")) + "</button>"
+      : '<button class="btn btn-line" data-act="bhint">' + I("bulb") + esc(t("hint")) + "</button>") + "</div>";
+    return h;
+  }
+
+  function showQuestion(q, opts) {
+    opts = opts || {};
+    var stage = $("#qstage");
+    if (!stage || !q) return;
+    app.q = q;
+    destroyStages();
+    stage.innerHTML = questionHTML(q);
+    $(".quiz").classList.toggle("is-build", q.mode === "build");
+    var card = $(".qcard", stage);
+    if (card && (!opts.restore || opts.first)) card.classList.add("enter");
+    updateQuizTop();
+    if (!opts.restore) window.scrollTo(0, 0);
+    if (q.mode === "build") mountBuild(q);
+    if (opts.restore) {
+      if (q.mode !== "build") {
+        if (q.ui.answered) applyAnswerMarks(q);
+        else if (q.mode === "multi") {
+          q.ui.sel.forEach(function (id) { var b = $('.opt[data-o="' + id + '"]'); if (b) b.classList.add("sel"); });
+          updateMultiBtn(q);
+        }
+      }
+      if (q.ui.answered) showFeedback(q);
+    }
+  }
+
+  /* --- одиночный и множественный выбор --- */
+  function onOpt(el) {
+    var q = app.q;
+    if (!q || q.ui.answered) return;
+    var oid = el.dataset.o;
+    if (q.mode === "multi") {
+      var i = q.ui.sel.indexOf(oid);
+      if (i >= 0) q.ui.sel.splice(i, 1); else q.ui.sel.push(oid);
+      el.classList.toggle("sel", i < 0);
+      Snd.tick(); haptic(6);
+      updateMultiBtn(q);
+      return;
+    }
+    q.ui.sel = [oid];
+    var ok = q.correct.indexOf(oid) >= 0;
+    E.answer(app.session, q, ok, detailFor(q, q.ui.sel));
+    applyAnswerMarks(q);
+    feedbackFX(ok);
+    setTimeout(function () { showFeedback(q); }, ok ? 480 : 780);
+  }
+  function updateMultiBtn(q) {
+    var b = $('[data-act="mcheck"]');
+    if (!b) return;
+    b.disabled = !q.ui.sel.length;
+    b.innerHTML = esc(t("check")) + (q.ui.sel.length ? " (" + q.ui.sel.length + ")" : "") + GO();
+  }
+  function onMultiCheck() {
+    var q = app.q;
+    if (!q || q.ui.answered || !q.ui.sel.length) return;
+    var ok = sameSet(q.ui.sel, q.correct);
+    E.answer(app.session, q, ok, detailFor(q, q.ui.sel));
+    applyAnswerMarks(q);
+    var b = $('[data-act="mcheck"]'); if (b) b.disabled = true;
+    feedbackFX(ok);
+    setTimeout(function () { showFeedback(q); }, ok ? 480 : 820);
+  }
+  function detailFor(q, sel) {
+    var S = {}, C = {};
+    sel.forEach(function (x) { S[x] = 1; });
+    q.correct.forEach(function (x) { C[x] = 1; });
+    var picked = q.options.filter(function (o) { return S[o.id] && !C[o.id]; }).map(function (o) { return { k: o.k, v: o.v }; });
+    var missed = q.options.filter(function (o) { return C[o.id] && !S[o.id]; }).map(function (o) { return { k: o.k, v: o.v }; });
+    if (q.type === "notIngredient") { missed = picked; picked = []; }
+    if (q.type === "tf") {
+      picked = []; missed = [];
+      var saidYes = S.o0;
+      if (saidYes && !q.data.truth) picked = [{ k: "ing", v: q.data.key }];
+      if (!saidYes && q.data.truth) missed = [{ k: "ing", v: q.data.key }];
+    }
+    if (q.type === "pickDrink" || q.type === "teaByDesc") missed = [];
+    var d = { picked: picked, missed: missed };
+    if (q.type === "where" || q.type === "teaDecaf") {
+      d.correctItems = q.options.filter(function (o) { return C[o.id]; }).map(function (o) { return o.v; });
+      d.wrongItems = picked.concat(missed).map(function (x) { return x.v; });
+    }
+    return d;
+  }
+  function applyAnswerMarks(q) {
+    var S = {}, C = {};
+    q.ui.sel.forEach(function (x) { S[x] = 1; });
+    q.correct.forEach(function (x) { C[x] = 1; });
+    $$("#qstage .opt").forEach(function (b) {
+      var id = b.dataset.o;
+      b.disabled = true;
+      b.classList.remove("sel");
+      if (C[id] && S[id]) b.classList.add("ok");
+      else if (!C[id] && S[id]) b.classList.add("bad");
+      else if (C[id]) b.classList.add(q.mode === "multi" ? "miss" : "ok");
+      else b.classList.add("dim");
+    });
+  }
+  function feedbackFX(ok) {
+    if (ok) { Snd.correct(); haptic(14); }
+    else { Snd.wrong(); haptic([30, 40, 30]); }
+    updateQuizTop(true);
+  }
+
+  /* --- конструктор --- */
+  function mountBuild(q) {
+    var it = N.BY_ID[q.item], host = $("#bstage"), cap = $("#bcap");
+    var st = new G.Stage(host, it, { onPour: function (k) { if (!q.exam) captionFor(cap, it, k); } });
+    app.stages.push(st);
+    app.bstage = st;
+    app.bpending = 0;
+    var keys = q.ui.poured.map(function (id) { return optById(q, id).v; });
+    if (keys.length || q.ui.answered) {
+      st.fill(keys, q.ui.answered ? (q.ui.ok || !q.exam ? true : "fail") : false);
+      markChips(q);
+      if (q.ui.answered) setReady(q, true);
+    }
+    if (!q.exam) updateBuildCount(q);
+    else { var b = $('[data-act="bpour"]'); if (b) b.disabled = !q.ui.sel.length || q.ui.answered; }
+  }
+  function markChips(q) {
+    var C = {}, S = {};
+    q.correct.forEach(function (x) { C[x] = 1; });
+    (q.exam ? q.ui.sel : q.ui.poured).forEach(function (x) { S[x] = 1; });
+    $$("#qstage .chip").forEach(function (c) {
+      var id = c.dataset.o;
+      c.classList.remove("sel", "poured", "wrong", "missed", "dim");
+      if (q.exam && !q.ui.answered) { if (S[id]) c.classList.add("sel"); return; }
+      if (!q.exam) {
+        if (q.ui.poured.indexOf(id) >= 0) { c.classList.add("poured"); c.disabled = true; }
+        if (q.ui.wrong.indexOf(id) >= 0) { c.classList.add("wrong"); c.disabled = true; }
+        if (q.ui.answered && !C[id] && q.ui.wrong.indexOf(id) < 0) { c.classList.add("dim"); c.disabled = true; }
+        return;
+      }
+      c.disabled = true;
+      if (C[id] && S[id]) c.classList.add("poured");
+      else if (!C[id] && S[id]) c.classList.add("wrong");
+      else if (C[id]) c.classList.add("missed");
+      else c.classList.add("dim");
+    });
+  }
+  function updateBuildCount(q) {
+    var k = q.ui.poured.length;
+    var c = $("#bcount"); if (c) c.textContent = k;
+    $$("#bdots i").forEach(function (d, i) { d.classList.toggle("on", i < k); });
+  }
+  function setReady(q, instant) {
+    var r = $("#bready"), cap = $("#bcap");
+    if (!r) return;
+    if (cap) cap.classList.remove("on");
+    var ok = q.exam ? q.ui.ok : true;
+    r.innerHTML = I(ok ? "check" : "xBold") + esc(ok ? t("ready", L(N.BY_ID[q.item])) : t("mixFail"));
+    r.classList.toggle("fail", !ok);
+    if (instant) r.classList.add("on");
+    else requestAnimationFrame(function () { r.classList.add("on"); });
+  }
+  function onChip(el) {
+    var q = app.q;
+    if (!q || q.ui.answered || !app.bstage) return;
+    var oid = el.dataset.o, o = optById(q, oid), st = app.bstage;
+    if (q.exam) {
+      var i = q.ui.sel.indexOf(oid);
+      if (i >= 0) q.ui.sel.splice(i, 1); else q.ui.sel.push(oid);
+      el.classList.toggle("sel", i < 0);
+      Snd.tick(); haptic(6);
+      var b = $('[data-act="bpour"]');
+      if (b) { b.disabled = !q.ui.sel.length; b.innerHTML = I("drop") + esc(t("pour")) + (q.ui.sel.length ? " (" + q.ui.sel.length + ")" : ""); }
+      return;
+    }
+    if (q.ui.poured.indexOf(oid) >= 0 || q.ui.wrong.indexOf(oid) >= 0) return;
+    if (q.correct.indexOf(oid) >= 0) {
+      q.ui.poured.push(oid);
+      el.classList.add("poured"); el.disabled = true;
+      updateBuildCount(q);
+      app.bpending++;
+      st.speed = app.bpending > 2 ? 2.2 : app.bpending > 1 ? 1.6 : 1.1;
+      st.pour(o.v).then(function () { app.bpending--; });
+      haptic(10);
+      if (q.ui.poured.length === q.correct.length) finishBuildTrain(q);
+    } else {
+      q.ui.wrong.push(oid);
+      q.ui.mistakes++;
+      el.classList.add("wrong"); el.disabled = true;
+      st.reject();
+      Snd.wrong(); haptic([30, 40, 30]);
+    }
+  }
+  function finishBuildTrain(q) {
+    var ok = q.ui.mistakes === 0 && !q.ui.hints;
+    E.answer(app.session, q, ok, {
+      picked: q.ui.wrong.map(function (id) { return { k: "ing", v: optById(q, id).v }; }),
+      missed: (q.ui.hinted || []).map(function (id) { return { k: "ing", v: optById(q, id).v }; })
+    });
+    q.ui.sel = q.ui.poured.slice();
+    var bh = $('[data-act="bhint"]'); if (bh) bh.disabled = true;
+    var st = app.bstage;
+    st.complete(true).then(function () {
+      if (app.q !== q || st.dead) return;
+      markChips(q);
+      setReady(q);
+      updateQuizTop(ok);
+      if (ok) haptic(16);
+      setTimeout(function () { if (app.q === q) showFeedback(q); }, 750);
+    });
+  }
+  function onBuildPour() {
+    var q = app.q;
+    if (!q || q.ui.answered || !q.ui.sel.length || !app.bstage) return;
+    var sel = q.ui.sel.slice(), ok = sameSet(sel, q.correct);
+    E.answer(app.session, q, ok, detailFor(q, sel));
+    q.ui.poured = sel.slice();
+    $$("#qstage .chip").forEach(function (c) { c.disabled = true; });
+    var b = $('[data-act="bpour"]'); if (b) b.disabled = true;
+    var st = app.bstage;
+    window.scrollTo({ top: 0, behavior: G.REDUCE ? "auto" : "smooth" });
+    sel.forEach(function (oid) { st.pour(optById(q, oid).v, { fast: true }); });
+    st.complete(ok).then(function () {
+      if (app.q !== q || st.dead) return;
+      markChips(q);
+      setReady(q);
+      feedbackFX(ok);
+      setTimeout(function () { if (app.q === q) showFeedback(q); }, 800);
+    });
+  }
+  function onHint() {
+    var q = app.q;
+    if (!q || q.ui.answered) return;
+    var rest = q.correct.filter(function (id) { return q.ui.poured.indexOf(id) < 0 && (q.ui.hinted || []).indexOf(id) < 0; });
+    if (!rest.length) rest = q.correct.filter(function (id) { return q.ui.poured.indexOf(id) < 0; });
+    if (!rest.length) return;
+    var oid = rest[Math.floor(Math.random() * rest.length)];
+    q.ui.hints++;
+    q.ui.hinted = (q.ui.hinted || []).concat([oid]);
+    var el = $('.chip[data-o="' + oid + '"]');
+    if (el) { el.classList.remove("hint"); void el.offsetWidth; el.classList.add("hint"); el.scrollIntoView({ block: "center", behavior: G.REDUCE ? "auto" : "smooth" }); }
+    var h = $("#bhint");
+    if (h) { h.textContent = t("hintNote"); h.classList.add("warn"); }
+    Snd.tick();
+  }
+
+  /* --- разбор ответа --- */
+  function fbRecipeCard(it, marks) {
+    return '<div class="fb-card"><h4>' + esc(L(it)) + (it.y ? "<span>" + t("yield") + " " + it.y + " " + t("ml") + "</span>" : "") + "</h4>" + recipeHTML(it, marks) + "</div>";
+  }
+  function fbTeaCard(it) {
+    return '<div class="fb-card"><h4>' + esc(L(it)) + "<span>" + it.gr + " " + t("gr") + (it.decaf ? ", " + t("decaf").toLowerCase() : "") + "</span></h4>" +
+      '<p class="fb-line">' + esc(L(it.type)) + ". " + esc(L(it.desc)) + "</p>" + teaNotesHTML(it) + "</div>";
+  }
+  function marksFor(q) {
+    var miss = {}, extra = [], d = q.ui.detail || {};
+    (d.missed || []).forEach(function (x) { if (x.k === "ing") miss[x.v] = 1; });
+    (d.picked || []).forEach(function (x) { if (x.k === "ing") extra.push(x.v); });
+    return { missed: miss, extra: extra };
+  }
+  function feedbackBody(q) {
+    var it = q.item ? N.BY_ID[q.item] : null, ok = q.ui.ok, h = "";
+    var nm = it ? "<b>" + esc(L(it)) + "</b>" : "";
+    var sel = q.ui.sel.map(function (id) { return optById(q, id); }).filter(Boolean);
+    var corr = q.correct.map(function (id) { return optById(q, id); });
+    var line = function (s) { h += '<p class="fb-line">' + s + "</p>"; };
+    var ansWas = function () {
+      if (ok || !sel.length) return "";
+      return '<br><span class="muted">' + esc(t("yourAnswer")) + ':</span> <span class="was">' + esc(optText(sel[0])) + "</span>";
+    };
+    var key = q.data && q.data.key ? '<b class="ans">' + esc(ingMain(q.data.key)) + "</b>" : "";
+    switch (q.type) {
+      case "pickDrink":
+        line(ok ? t("x_isDrink", nm) : esc(t("correctAnswer")) + ': <b class="ans">' + esc(L(it)) + "</b>" + ansWas());
+        h += fbRecipeCard(it); break;
+      case "hasIngredient":
+        line(t("x_has", nm, key) + (ok ? "" : " " + t("x_hasNot", nm, '<span class="was">' + esc(optText(sel[0])) + "</span>")));
+        h += fbRecipeCard(it); break;
+      case "notIngredient":
+        line(t("x_hasNot", nm, key) + (ok ? "" : " " + t("x_has", nm, "<b>" + esc(optText(sel[0])) + "</b>")));
+        h += fbRecipeCard(it); break;
+      case "tf":
+        line(q.data.truth ? t("x_has", nm, key) : t("x_hasNot", nm, key));
+        h += fbRecipeCard(it); break;
+      case "multi": case "build":
+        h += fbRecipeCard(it, marksFor(q)); break;
+      case "where":
+        line(t("x_where", "<b>" + esc(ingMain(q.data.key)) + "</b>"));
+        h += '<div class="fb-drinks">' + corr.map(function (o) { return '<span class="tag ok">' + esc(L(N.BY_ID[o.v])) + "</span>"; }).join("") + "</div>";
+        break;
+      case "mlOf": case "mostOf": case "whichMl":
+        line(t("x_ml", nm, "<b>" + esc(ingMain(q.data.key)) + "</b>", '<b class="ans">' + fmtNum(q.data.value) + " " + t("ml") + "</b>") + ansWas());
+        h += fbRecipeCard(it); break;
+      case "yieldOf":
+        line(t("x_yield", nm, '<b class="ans">' + it.y + " " + t("ml") + "</b>") + ansWas());
+        h += fbRecipeCard(it); break;
+      case "teaByDesc": case "teaType": case "teaGrams": case "teaNotes":
+        if (!ok) line(esc(t("correctAnswer")) + ': <b class="ans">' + esc(optText(corr[0])) + "</b>" + ansWas());
+        h += fbTeaCard(it); break;
+      case "teaDecaf":
+        line(esc(t("x_decaf")));
+        break;
+      case "teaHerbal": {
+        var mm = {}, ex = [];
+        q.options.forEach(function (o) {
+          var inC = q.correct.indexOf(o.id) >= 0, inS = q.ui.sel.indexOf(o.id) >= 0;
+          if (inC && !inS) mm[N.HERBAL.indexOf(o.v)] = 1;
+          if (!inC && inS) ex.push(o.v);
+        });
+        h += '<div class="fb-card"><h4>' + esc(L(it)) + "</h4>" + herbalHTML({ missed: mm, extra: ex }) + "</div>";
+        break;
+      }
+    }
+    if (!q.exam && it && it.hook && q.type !== "where" && q.type !== "teaDecaf") h += hookHTML(it);
+    return h;
+  }
+  function showFeedback(q) {
+    if (app.q !== q || !q.ui.answered) return;
+    var ok = q.ui.ok, s = app.session;
+    var words = N.T[ok ? "okWords" : "badWords"][app.lang];
+    if (q.ui.word == null) q.ui.word = Math.floor(Math.random() * 10);
+    var title = words[q.ui.word % words.length];
+    var last = s.idx >= s.plan.length - 1;
+    var html = '<div class="fb-head"><div class="fb-ico">' + I(ok ? "check" : "xBold") + '</div><div><span class="fb-word">' + (ok ? "ΕΥΓΕ" : "ΠΑΛΙ") + '</span><h3 class="fb-title">' + esc(title) + "</h3></div></div>" +
+      '<div class="fb-body">' + feedbackBody(q) + "</div>" +
+      '<button class="btn btn-primary btn-block" data-act="next">' + esc(last ? t("toResults") : t("next")) + GO() + "</button>";
+    openSheet(html, ok ? "ok" : "bad", { light: true });
+    var live = $("#live"); if (live) live.textContent = title;
+  }
+  function onNext() {
+    var s = app.session;
+    if (!s) return;
+    closeSheet();
+    var nq = E.advance(s);
+    if (!nq) return finishSession();
+    var card = $("#qstage .qcard");
+    if (card && !G.REDUCE) {
+      card.classList.add("leave");
+      setTimeout(function () { if (app.session === s) showQuestion(nq); }, 230);
+    } else showQuestion(nq);
+  }
+  function finishSession() {
+    app.result = E.finish(app.session);
+    app.q = null;
+    go("#/results");
+  }
+
+  /* ---------------- результаты ---------------- */
+  function modeLabel(cfg) {
+    var sec = cfg.sec ? L(N.SEC[cfg.sec]) + ". " : "";
+    switch (cfg.mode) {
+      case "train": return sec + t("train");
+      case "build": return sec + t("buildMode");
+      case "exam": return sec + t("exam");
+      case "final": return t("finalMode");
+      case "expert": return t("expertMode");
+      case "errors": return t("errorsMode");
+      case "retry": return t("retryErrors");
+      case "smart": return t("smartTitle");
+      case "item": return L(N.BY_ID[cfg.item]);
+    }
+    return "";
+  }
+  function correctText(q) {
+    if (q.type === "tf") {
+      var it = N.BY_ID[q.item];
+      return q.data.truth ? t("x_has", L(it), ingMain(q.data.key)) : t("x_hasNot", L(it), ingMain(q.data.key));
+    }
+    return q.correct.map(function (id) { return optText(optById(q, id)); }).join(", ");
+  }
+  function yourText(q) {
+    if (q.mode === "build" && !q.exam) {
+      var w = q.ui.wrong.map(function (id) { return optText(optById(q, id)); });
+      return w.length ? t("extra") + ": " + w.join(", ") : t("hint");
+    }
+    if (q.mode === "multi" || q.mode === "build") {
+      var parts = [];
+      var ex = q.ui.sel.filter(function (id) { return q.correct.indexOf(id) < 0; }).map(function (id) { return optText(optById(q, id)); });
+      var ms = q.correct.filter(function (id) { return q.ui.sel.indexOf(id) < 0; }).map(function (id) { return optText(optById(q, id)); });
+      if (ex.length) parts.push(t("extra") + ": " + ex.join(", "));
+      if (ms.length) parts.push(t("missed") + ": " + ms.join(", "));
+      return parts.join("; ");
+    }
+    return q.ui.sel.map(function (id) { return optText(optById(q, id)); }).join(", ");
+  }
+  function plainPrompt(q) {
+    var tmp = document.createElement("div");
+    tmp.innerHTML = promptHTML(q);
+    return tmp.textContent;
+  }
+  function viewResults() {
+    var r = app.result, cfg = app.session.cfg;
+    var grade = r.pct >= 90 ? "A" : r.pct >= 70 ? "B" : "C";
+    var h = '<section class="results"><p class="res-mode reveal">' + esc(modeLabel(cfg)) + "</p>" +
+      '<div class="res-score" aria-label="' + r.pct + '%"><span class="ln"><span class="d-xl tnum" data-count="' + r.pct + '">0</span></span><sup class="reveal" style="--i:3">%</sup></div>' +
+      '<div class="reveal" style="--i:2"><h1 class="res-title">' + esc(t("grade" + grade)) + '</h1><p class="res-text">' + esc(t("grade" + grade + "Text")) + "</p></div>" +
+      '<div class="stats reveal" style="--i:3"><div class="stat"><b>' + r.correct + "/" + r.total + "</b><span>" + esc(t("correctCount")) + '</span></div><div class="stat"><b>' + r.best + "</b><span>" + esc(t("bestStreak")) + '</span></div><div class="stat"><b>' + fmtTime(r.time) + "</b><span>" + esc(t("timeSpent")) + "</span></div></div>";
+    h += '<div class="res-actions reveal" style="--i:4">' +
+      (r.wrong.length ? '<button class="btn btn-primary" data-act="retryWrong">' + I("retry") + esc(t("retryErrors")) + "</button>" : "") +
+      '<button class="btn ' + (r.wrong.length ? "btn-line" : "btn-primary") + '" data-act="again">' + esc(t("again")) + "</button>" +
+      '<button class="btn btn-line" data-act="home">' + esc(t("home")) + "</button></div>";
+    h += '<div class="side">';
+    if (cfg.mode === "final") {
+      h += '<div class="cert reveal" style="--i:5"><span class="label">Nika. ' + esc(t("brandSub")) + '</span><div class="cert-name">' + esc(Store.d.name || "") + '</div><div class="cert-meta">' + esc(t("certText")) + '</div><div class="cert-row"><span class="cert-score">' + r.pct + "%</span><small>" +
+        new Date().toLocaleDateString(app.lang === "uz" ? "uz-UZ" : "ru-RU") + "<br>" + esc(t("certScreen")) + "</small></div></div>";
+    }
+    h += '<div class="review reveal" style="--i:6"><h3>' + esc(t("review")) + "</h3>";
+    if (!r.wrong.length) h += '<div class="rv"><p class="muted">' + esc(t("noMistakes")) + "</p></div>";
+    var seen = {};
+    r.wrong.forEach(function (q) {
+      var key = q.type + q.item + (q.data.key || "");
+      if (seen[key]) return;
+      seen[key] = 1;
+      var yt = yourText(q);
+      h += '<div class="rv"><div class="q">' + esc(plainPrompt(q)) + '</div><div class="a">' + esc(t("correctAnswer")) + ': <span class="ans">' + esc(correctText(q)) + "</span>" +
+        (yt ? '<br><span class="was">' + esc(yt) + "</span>" : "") + "</div></div>";
+    });
+    return h + "</div></div></section>";
+  }
+  function mountResults() {
+    var r = app.result;
+    if (!r) return;
+    if (r.pct >= 90) { if (!G.REDUCE) confetti(); setTimeout(function () { Snd.complete(); }, 500); }
+  }
+  function confetti() {
+    var c = document.createElement("div"), h = "", col = ["#F1EEE8", "#3552F2", "#B4512C", "#8EA0FF"];
+    c.className = "confetti";
+    for (var i = 0; i < 40; i++) {
+      h += '<i style="left:' + (Math.random() * 100).toFixed(1) + "%;background:" + col[i % 4] + ";--x:" + ((Math.random() * 2 - 1) * 120).toFixed(0) + "px;--r:" + (Math.random() * 720 - 360).toFixed(0) + "deg;--d:" + (2.4 + Math.random() * 2).toFixed(2) + "s;--dl:" + (Math.random() * 0.8).toFixed(2) + 's"></i>';
+    }
+    c.innerHTML = h;
+    document.body.appendChild(c);
+    setTimeout(function () { c.remove(); }, 6000);
+  }
+
+  /* ---------------- ошибки ---------------- */
+  function viewErrors() {
+    var errs = Store.d.errors;
+    var ids = Object.keys(errs).filter(function (id) { return N.BY_ID[id]; }).sort(function (a, b) { return errs[b].n - errs[a].n || errs[b].t - errs[a].t; });
+    var h = '<div class="sec-top reveal"><button class="back" data-act="home">' + I("arrowLeft") + "<span>" + esc(t("back")) + "</span></button></div>";
+    if (!ids.length) {
+      return h + '<div class="empty"><h1 class="d-l"><span class="ln"><span>' + esc(t("errorsEmptyTitle")) + '</span></span></h1><p class="reveal" style="--i:2">' + esc(t("errorsEmptyText")) + '</p><button class="btn btn-primary reveal" style="--i:3" data-act="smart">' + esc(t("ctaContinue")) + GO() + "</button></div>";
+    }
+    h += '<div class="page-head"><h1 class="d-l"><span class="ln"><span>' + esc(t("errorsScreenTitle")) + '</span></span></h1><p class="reveal" style="--i:2">' + esc(t("errorsScreenText")) + '</p></div><div class="err-list">';
+    ids.forEach(function (id, i) {
+      var e = errs[id], it = N.BY_ID[id], last = e.last || {}, ln = [];
+      var conf = (last.picked || []).filter(function (x) { return x.k !== "ing" && x.k !== "yes" && x.k !== "no"; }).map(function (x) { return optText(x); });
+      var extra = (last.picked || []).filter(function (x) { return x.k === "ing" && N.ING[x.v]; }).map(function (x) { return ingMain(x.v); });
+      var forg = (last.missed || []).filter(function (x) { return x.k === "ing" && N.ING[x.v]; }).map(function (x) { return ingMain(x.v); });
+      if (conf.length) ln.push("<span>" + esc(t("confuses")) + ":</span> " + esc(conf.join(", ")));
+      if (forg.length) ln.push("<span>" + esc(t("forgets")) + ":</span> " + esc(forg.join(", ")));
+      if (extra.length) ln.push("<span>" + esc(t("addsExtra")) + ":</span> " + esc(extra.join(", ")));
+      h += '<button class="err reveal" style="--i:' + Math.min(16, 3 + i) + '" data-act="item" data-id="' + id + '">' + G.mini(it) + '<span><span class="n">' + esc(t("errTimes", e.n)) + "</span><b>" + esc(L(it)) + "</b>" + (ln.length ? "<p>" + ln.join("<br>") + "</p>" : "") + "</span></button>";
+    });
+    return h + '</div><div class="q-actions"><button class="btn btn-primary" data-act="startErrors">' + I("retry") + esc(t("startErrors")) + "</button></div>";
+  }
+
+  /* ---------------- листы и модалки ---------------- */
+  function openSheet(html, cls, opts) {
+    closeSheet(true);
+    opts = opts || {};
+    var root = $("#sheet-root");
+    var back = document.createElement("div");
+    back.className = "sheet-back" + (opts.light ? " light" : "");
+    var sh = document.createElement("div");
+    sh.className = "sheet " + (cls || "");
+    sh.setAttribute("role", "dialog");
+    sh.innerHTML = html;
+    root.appendChild(back);
+    root.appendChild(sh);
+    app.sheet = { back: back, sh: sh, opts: opts };
+    if (opts.dismissable) back.addEventListener("click", function () { closeSheet(); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { back.classList.add("on"); sh.classList.add("on"); }); });
+    var f = sh.querySelector('[data-act="next"]');
+    if (f) setTimeout(function () { try { f.focus({ preventScroll: true }); } catch (e) { /* старый браузер */ } }, 450);
+  }
+  function closeSheet(instant) {
+    if (app.sheetStage) { app.sheetStage.destroy(); app.stages = app.stages.filter(function (s) { return s !== app.sheetStage; }); app.sheetStage = null; }
+    if (!app.sheet) return;
+    var s = app.sheet;
+    app.sheet = null;
+    if (instant) { s.back.remove(); s.sh.remove(); return; }
+    s.back.classList.remove("on");
+    s.sh.classList.remove("on");
+    setTimeout(function () { s.back.remove(); s.sh.remove(); }, 520);
+  }
+  function modal(html) {
+    closeModal();
+    var m = document.createElement("div");
+    m.className = "modal";
+    m.innerHTML = '<div class="modal-back" data-act="closeModal"></div><div class="modal-box" role="dialog" aria-modal="true">' + html + "</div>";
+    document.body.appendChild(m);
+    app.modal = m;
+    var f = m.querySelector("input") || m.querySelector(".btn-primary");
+    if (f) setTimeout(function () { f.focus(); }, 60);
+  }
+  function closeModal() { if (app.modal) { app.modal.remove(); app.modal = null; } }
+  function confirmBox(title, text, no, yes, act) {
+    modal("<h3>" + esc(title) + "</h3><p>" + esc(text) + '</p><div class="modal-actions"><button class="btn btn-line" data-act="closeModal">' + esc(no) + '</button><button class="btn btn-primary" data-act="' + act + '">' + esc(yes) + "</button></div>");
+  }
+
+  function askName() {
+    modal("<h3>" + esc(t("namePrompt")) + "</h3><p>" + esc(t("finalDesc")) + ". " + esc(t("nameHint")) + "</p>" +
+      '<input class="field" id="nameField" maxlength="40" autocomplete="name" placeholder="' + esc(t("namePh")) + '" value="' + esc(Store.d.name || "") + '">' +
+      '<div class="modal-actions"><button class="btn btn-line" data-act="closeModal">' + esc(t("cancel")) + '</button><button class="btn btn-primary" data-act="startFinal">' + esc(t("startExam")) + "</button></div>");
+    var f = $("#nameField");
+    if (f) f.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); startFinal(); } });
+  }
+  function startFinal() {
+    var f = $("#nameField"), v = f ? f.value.trim() : "";
+    if (!v) { if (f) { f.classList.remove("err"); void f.offsetWidth; f.classList.add("err"); f.focus(); } return; }
+    Store.set("name", v);
+    closeModal();
+    startSession({ mode: "final", named: true });
+  }
+
+  /* ---------------- действия ---------------- */
+  var ACT = {
+    home: function () { go("#/"); },
+    section: function (el) { go("#/section/" + el.dataset.id); },
+    study: function (el) { go("#/study/" + el.dataset.id); },
+    train: function (el) { startSession({ mode: "train", sec: el.dataset.id }); },
+    build: function (el) { startSession({ mode: "build", sec: el.dataset.id }); },
+    exam: function (el) { startSession({ mode: "exam", sec: el.dataset.id }); },
+    smart: function () { startSession({ mode: "smart" }); },
+    final: function () { startSession({ mode: "final" }); },
+    expert: function () { startSession({ mode: "expert" }); },
+    errors: function () { go("#/errors"); },
+    startErrors: function () { startSession({ mode: "errors" }); },
+    item: function (el) { openItem(el.dataset.id); },
+    liveItem: function () { if (app.liveItem) openItem(app.liveItem); },
+    practiceItem: function (el) { var id = el.dataset.id; closeSheet(true); startSession({ mode: "item", item: id }); },
+    replay: function (el) {
+      var box = el.closest(".stagebox"), st = playIn(box, 1.3);
+      if (box.closest(".sheet")) app.sheetStage = st; else app.studyStage = st;
+    },
+    opt: onOpt,
+    mcheck: onMultiCheck,
+    chip: onChip,
+    bpour: onBuildPour,
+    bhint: onHint,
+    next: onNext,
+    sprev: function () { studyGo(-1); },
+    snext: function () { studyGo(1); },
+    quit: function () { confirmBox(t("quitTitle"), t("quitText"), t("quitNo"), t("quitYes"), "quitYes"); },
+    quitYes: function () {
+      var cfg = app.session && app.session.cfg;
+      closeModal();
+      app.session = null; app.q = null;
+      go(cfg && cfg.sec ? "#/section/" + cfg.sec : "#/");
+    },
+    closeModal: closeModal,
+    startFinal: startFinal,
+    again: function () { startSession(Object.assign({}, app.session.cfg)); },
+    retryWrong: function () {
+      var seen = {}, entries = [];
+      app.result.wrong.forEach(function (q) {
+        if (!q.item || seen[q.item + q.type]) return;
+        seen[q.item + q.type] = 1;
+        entries.push({ item: q.item, type: q.type === "where" || q.type === "teaDecaf" ? undefined : q.type });
+      });
+      startSession({ mode: "retry", entries: entries });
+    },
+    lang: function (el) { setLang(el.dataset.v); },
+    sound: function () {
+      Snd.on = !Snd.on;
+      Store.set("sound", Snd.on);
+      syncTopbar();
+      if (Snd.on) Snd.tick();
+    },
+    reset: function () { confirmBox(t("reset"), t("resetConfirm"), t("cancel"), t("resetYes"), "resetYes"); },
+    resetYes: function () { Store.reset(); closeModal(); render({ keepScroll: true }); }
+  };
+
+  document.addEventListener("click", function (e) {
+    var el = e.target.closest("[data-act]");
+    if (!el || el.disabled) return;
+    var f = ACT[el.dataset.act];
+    if (f) { e.preventDefault(); f(el, e); }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (app.modal) { if (e.key === "Escape") closeModal(); return; }
+    if (app.sheet) {
+      if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
+        var b = app.sheet.sh.querySelector('[data-act="next"]');
+        if (b && document.activeElement !== b) { e.preventDefault(); b.click(); }
+      }
+      if (e.key === "Escape" && app.sheet.opts.dismissable) closeSheet();
+      return;
+    }
+    var r = parse().r;
+    if (r === "quiz" && app.q && !app.q.ui.answered) {
+      var n = parseInt(e.key, 10);
+      if (n >= 1 && n <= 9) {
+        var bt = $$("#qstage .opt, #qstage .chip")[n - 1];
+        if (bt && !bt.disabled) bt.click();
+      }
+      if (e.key === "Enter") {
+        var c = $('[data-act="mcheck"]:not(:disabled), [data-act="bpour"]:not(:disabled)');
+        if (c) { e.preventDefault(); c.click(); }
+      }
+    }
+    if (r === "study") {
+      if (e.key === "ArrowRight") studyGo(1);
+      if (e.key === "ArrowLeft") studyGo(-1);
+    }
+    if (r === "home" && (e.key === "Enter" || e.key === " ") && document.activeElement && document.activeElement.id === "hlive") { e.preventDefault(); ACT.liveItem(); }
+  });
+
+  /* ---------------- язык, верхняя панель, интро ---------------- */
+  function setLang(v) {
+    if ((v !== "ru" && v !== "uz") || v === app.lang) return;
+    app.lang = v;
+    Store.set("lang", v);
+    syncTopbar();
+    render({ keepScroll: true, instant: parse().r === "quiz" });
+  }
+  function syncTopbar() {
+    document.documentElement.lang = app.lang;
+    var lg = $(".lang");
+    if (lg) {
+      lg.dataset.v = app.lang;
+      lg.setAttribute("aria-label", t("langLabel"));
+      $$("button", lg).forEach(function (b) { b.classList.toggle("on", b.dataset.v === app.lang); b.setAttribute("aria-pressed", b.dataset.v === app.lang); });
+    }
+    var bs = $(".brand-sub"); if (bs) bs.textContent = t("brandSub");
+    var sb = $('[data-act="sound"]');
+    if (sb) { sb.innerHTML = I(Snd.on ? "soundOn" : "soundOff"); sb.setAttribute("aria-label", t("sound")); sb.setAttribute("aria-pressed", Snd.on); }
+    document.title = "Nika. " + t("brandSub");
+  }
+  function intro() {
+    var el = $("#intro"), seen = false;
+    if (!el) return 0;
+    try { seen = sessionStorage.getItem("nika-intro"); } catch (e) { /* нет хранилища */ }
+    if (seen || G.REDUCE) return 0;
+    try { sessionStorage.setItem("nika-intro", "1"); } catch (e) { /* нет хранилища */ }
+    el.innerHTML = '<div class="intro-in"><div class="intro-word"><span>N</span><span>I</span><span>K</span><span>A</span></div><div class="mq"><i></i></div><div class="intro-sub">' + esc(t("brandSub")) + "</div></div>";
+    el.classList.remove("gone");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { $(".mq > i", el).style.width = "100%"; }); });
+    var done = function () { el.classList.add("out"); setTimeout(function () { el.classList.add("gone"); }, 750); };
+    var tm = setTimeout(done, 1750);
+    el.addEventListener("click", function () { clearTimeout(tm); done(); }, { once: true });
+    return 1500;
+  }
+
+  /* ---------------- старт ---------------- */
+  syncTopbar();
+  var introDelay = intro();
+  if (introDelay) { document.body.style.setProperty("--d0", introDelay + "ms"); setTimeout(function () { document.body.style.removeProperty("--d0"); }, introDelay + 1600); }
+  if (parse().r === "quiz" || parse().r === "results") history.replaceState(null, "", "#/");
+  render({ instant: true, delay: introDelay });
+})();
