@@ -1,7 +1,7 @@
 /* =========================================================================
    NIKA · Карта бара: что рассказать гостю
-   Короткие истории о названии, происхождении и вкусе. Это общие факты
-   и легенды о напитках, а не часть техкарты: в рецептуру не входят.
+   Короткие истории о названии, происхождении и вкусе. Это общеизвестные
+   факты и легенды о напитках, а не часть техкарты: в рецептуру не входят.
    ========================================================================= */
 (function () {
   "use strict";
@@ -11,139 +11,139 @@
   N.STORY = {
     /* I. Авторские */
     parfenon: S(
-      "Парфенон, храм богини Афины на афинском Акрополе, построен из белого мрамора в V веке до нашей эры. Коктейль такой же светлый: белое вино, грейпфрут и плотная шапка пены.",
-      "Parfenon Afina akropolidagi ma'buda Afina ibodatxonasi, miloddan avvalgi V asrda oq marmardan qurilgan. Kokteyl ham shunday oqish: oq vino, greypfrut va qalin ko'pik."),
+      "Две с половиной тысячи лет назад афиняне построили на скале храм из белого мрамора, а внутри поставили двенадцатиметровую Афину из золота и слоновой кости. Наш Парфенон такой же светлый и торжественный: белое вино, грейпфрут и мраморная шапка пены.",
+      "Ikki yarim ming yil avval afinaliklar qoya ustida oq marmardan ibodatxona qurib, ichiga oltin va fil suyagidan o'n ikki metrli Afina haykalini o'rnatishgan. Bizning Parfenon ham shunday yorug' va tantanali: oq vino, greypfrut va marmardek ko'pik."),
     kaliste: S(
-      "Каллисте, «прекраснейшая»: так в древности называли остров Санторини, знаменитый виноградниками на вулканической почве. Во вкусе виноград, персик и травяная свежесть джина.",
-      "Kalliste, «eng go'zal»: qadimda vulqon tuprog'idagi uzumzorlari bilan mashhur Santorini oroli shunday atalgan. Ta'mida uzum, shaftoli va jinning o'tli tetikligi."),
+      "Каллисте, «прекраснейшая»: так древние греки звали Санторини, остров на краю затопленного вулкана. Лозу там до сих пор сплетают в корзины прямо на земле, чтобы спрятать ягоды от ветра. Этот остров и в бокале: виноград, персик и свежесть джина.",
+      "Kalliste, «eng go'zal»: qadimgi yunonlar suv bosgan vulqon chetidagi Santorini orolini shunday atashgan. U yerda tokni hozir ham yerda savat qilib o'rashadi, mevani shamoldan yashirish uchun. O'sha orol qadahda: uzum, shaftoli va jin tetikligi."),
     nazar: S(
-      "Назар, синий стеклянный «глаз»: оберег от сглаза, который вешают у входа в дом в Турции и Греции. Коктейль повторяет его цвета: глубокий синий под белой пеной.",
-      "Nazar, ko'k shisha «ko'z»: Turkiya va Gretsiyada uy eshigiga osiladigan ko'zmunchoq. Kokteyl uning ranglarini takrorlaydi: oq ko'pik ostida to'q ko'k."),
+      "Синий стеклянный «глаз» тысячи лет висит над дверями от Стамбула до Афин и смотрит на каждого входящего. Говорят, если назар треснул, значит, он принял чужой недобрый взгляд на себя. Этот оберег можно выпить: глубокий синий под белой пеной.",
+      "Ko'k shisha «ko'z» ming yillardan beri Istanbuldan Afinagacha eshiklar tepasida osilib, har bir kiruvchiga qarab turadi. Aytishlaricha, nazar darz ketsa, demak yomon ko'zni o'ziga olgan. Bu tumorni ichish mumkin: oq ko'pik ostida to'q ko'k."),
     amfora: S(
-      "Амфора, глиняный сосуд с двумя ручками: в таких древние греки хранили и перевозили вино и оливковое масло. Вкус: миндаль, лимонная кислинка и лёгкая горчинка Campari.",
-      "Amfora, ikki dastali sopol idish: qadimgi yunonlar unda vino va zaytun moyini saqlagan va tashigan. Ta'mi: bodom, limon nordonligi va Campari'ning yengil achchiqligi."),
+      "В амфорах древний мир возил всё самое ценное: вино, оливковое масло, мёд. Острое дно втыкали в песок или плотно ставили в трюме корабля, и по этим сосудам археологи до сих пор находят затонувшие суда. Наша Амфора полна миндаля с лимонной кислинкой и каплей горького Campari.",
+      "Qadimgi dunyo eng qimmatli narsalarini amforada tashigan: vino, zaytun moyi, asal. O'tkir tubini qumga sanchishgan yoki kema tryumiga zich terishgan, arxeologlar cho'kkan kemalarni hozir ham shu idishlardan topadi. Bizning Amfora bodomga to'la, limon nordonligi va bir tomchi achchiq Campari bilan."),
     chayfendi: S(
-      "Название созвучно турецкому «эфенди», вежливому обращению «господин». Чая внутри нет: это игристый коктейль с мятой, манго и холодком эвкалипта.",
-      "Nomi turkcha «afandi», ya'ni hurmatli «janob» murojaatiga ohangdosh. Ichida choy yo'q: bu yalpiz, mango va evkalipt salqinligi bilan ko'pikli kokteyl."),
+      "В названии слышится «эфенди»: так на Востоке уважительно обращались к образованному господину. Чая внутри нет, и это любимая ловушка для гостей. Зато есть праздник: пузырьки игристого, мята, манго и холодок эвкалипта.",
+      "Nomida «afandi» eshitiladi: Sharqda o'qimishli janobga hurmat bilan shunday murojaat qilishgan. Ichida choy yo'q, bu mehmonlar uchun sevimli tuzoq. Lekin bayram bor: ko'pikli vino pufakchalari, yalpiz, mango va evkalipt salqinligi."),
     zevs: S(
-      "Зевс, верховный бог древних греков: повелитель грома и молний, правил с вершины Олимпа. Коктейль под стать: крепкий и тёмный, с чёрной смородиной, какао и бобами тонка.",
-      "Zevs, qadimgi yunonlarning oliy xudosi: momaqaldiroq va chaqmoq hukmdori, Olimp cho'qqisidan hukm surgan. Kokteyl ham shunga mos: kuchli va to'q, qora smorodina, kakao va tonka bilan."),
+      "Зевс правил миром с вершины Олимпа, а молнии для него ковали циклопы. Боги пили нектар и потому не старели. Наш Зевс тоже не для робких: тёмный и крепкий, чёрная смородина, какао, бобы тонка и персик, тот самый «нектар».",
+      "Zevs dunyoni Olimp cho'qqisidan boshqargan, chaqmoqlarini esa sikloplar yasab bergan. Xudolar nektar ichgani uchun qarimagan. Bizning Zevs ham qo'rqoqlar uchun emas: to'q va kuchli, qora smorodina, kakao, tonka va shaftoli, o'sha «nektar»."),
     skifos: S(
-      "Скифос, глубокая древнегреческая чаша для вина с двумя ручками. Коктейль подаётся в такой же чаше: красное вино с тимьяном, бренди и малина.",
-      "Skifos, ikki dastali chuqur qadimgi yunon vino kosasi. Kokteyl xuddi shunday kosada beriladi: tog'jambilli qizil vino, brendi va malina."),
+      "Из скифоса, глубокой чаши с двумя ручками, греки пили на пирах-симпосиях, где спорили о философии до рассвета. Вино они всегда разбавляли водой: пить неразбавленное считалось варварством. Наш Скифос подаётся в такой же чаше: красное вино с тимьяном, бренди и малина.",
+      "Skifosdan, ikki dastali chuqur kosadan, yunonlar tong otguncha falsafa haqida bahslashadigan simposion bazmlarida ichishgan. Vinoni doim suv bilan suyultirishgan: suyultirilmaganini ichish varvarlik sanalgan. Bizning Skifos xuddi shunday kosada beriladi: tog'jambilli qizil vino, brendi va malina."),
     ikram: S(
-      "Икрам по-турецки значит «угощение»: то, чем хозяин от души встречает гостя. Самый щедрый коктейль карты, светлый и свежий: жасмин, алоэ и зелёное яблоко.",
-      "Ikram turkchada «siylov» degani: mezbon mehmonni chin dildan kutib oladigan narsa. Kartadagi eng saxiy kokteyl, yorug' va tetik: yasmin, aloe va yashil olma."),
+      "Икрам по-турецки «угощение». На Востоке гостя не спрашивают, голоден ли он: ему просто несут лучшее, что есть в доме. Поэтому Икрам самый щедрый коктейль карты: восемь ингредиентов и целый сад во вкусе, жасмин, алоэ и зелёное яблоко.",
+      "Ikram turkchada «siylov». Sharqda mehmondan qorni ochmi deb so'rashmaydi: unga shunchaki uydagi eng yaxshisini olib kelishadi. Shuning uchun Ikram kartadagi eng saxiy kokteyl: sakkiz ingredient va ta'mida butun bir bog', yasmin, aloe va yashil olma."),
 
     /* II. Классика */
     aperol: S(
-      "Апероль придумали братья Барбьери в Падуе в 1919 году. А «шприц» пошёл от австрийцев, которые в XIX веке разбавляли венецианское вино: spritzen по-немецки значит «брызнуть».",
-      "Aperolni 1919 yilda Paduyada aka-uka Barbyerilar yaratgan. «Shprits» esa XIX asrda Venetsiya vinosini suyultirgan avstriyaliklardan qolgan: nemischa spritzen «sachratmoq» degani."),
+      "В 1919 году братья Барбьери привезли на ярмарку в Падуе оранжевый биттер, рецепт которого до сих пор держат в секрете. А «шприц» придумали австрийские солдаты: местное вино казалось им слишком крепким, и они просили «брызнуть» в него воды. Сегодня это вкус итальянского заката.",
+      "1919 yilda aka-uka Barbyerilar Paduya yarmarkasiga to'q sariq bitter olib kelishgan, uning retsepti hozir ham sir saqlanadi. «Shprits»ni esa avstriyalik askarlar o'ylab topgan: mahalliy vino ularga juda kuchli tuyulgan va unga suv «sachratishni» so'rashgan. Bugun bu italyan shafag'ining ta'mi."),
     whiskeySour: S(
-      "Один из старейших коктейлей: рецепт напечатан ещё в 1862 году в книге американского бармена Джерри Томаса. Формула «крепкое, кислое, сладкое» с тех пор не менялась.",
-      "Eng qadimgi kokteyllardan biri: retsepti 1862 yildayoq amerikalik barmen Jerri Tomas kitobida bosilgan. «Kuchli, nordon, shirin» formulasi o'shandan beri o'zgarmagan."),
+      "Один из старейших коктейлей мира: его рецепт напечатан ещё в 1862 году в первой книге для барменов Джерри Томаса. Говорят, формулу подсказали моряки, которые в долгих плаваниях смешивали крепкое с цитрусом, чтобы спастись от цинги. Шёлковая пена сверху смягчает кислинку.",
+      "Dunyodagi eng qadimgi kokteyllardan biri: retsepti 1862 yildayoq Jerri Tomasning barmenlar uchun birinchi kitobida bosilgan. Aytishlaricha, formulani dengizchilar topgan: uzoq safarlarda singa kasalidan saqlanish uchun kuchli ichimlikni sitrus bilan aralashtirishgan. Ustidagi ipakdek ko'pik nordonlikni yumshatadi."),
     negroni: S(
-      "По легенде, Флоренция, 1919 год: граф Камилло Негрони попросил бармена сделать его «Американо» покрепче и налить джин вместо содовой. Так появился коктейль с его именем.",
-      "Rivoyatga ko'ra, Florensiya, 1919 yil: graf Kamillo Negroni barmendan «Amerikano»sini kuchliroq qilishni, gazli suv o'rniga jin quyishni so'ragan. Uning nomidagi kokteyl shunday paydo bo'lgan."),
+      "Флоренция, 1919 год. Граф Камилло Негрони, который успел побывать ковбоем в Америке, просит бармена: «Сделай мой Американо покрепче, вместо содовой налей джин». Чтобы не путать бокалы, бармен положил в него дольку апельсина. Так, по легенде, родился коктейль с идеальной формулой один к одному к одному.",
+      "Florensiya, 1919 yil. Amerikada kovboy bo'lib ulgurgan graf Kamillo Negroni barmenga aytadi: «Amerikanomni kuchliroq qil, gazli suv o'rniga jin quy». Qadahlarni adashtirmaslik uchun barmen unga apelsin bo'lagini solgan. Rivoyatga ko'ra, birga bir va yana bir degan mukammal formulali kokteyl shunday tug'ilgan."),
     daiquiri: S(
-      "Назван по имени шахтёрского посёлка Дайкири на Кубе. По легенде, около 1898 года его смешал американский инженер Дженнингс Кокс. Любимый коктейль Эрнеста Хемингуэя.",
-      "Kubadagi Daykiri konchilar qishlog'i nomi bilan atalgan. Rivoyatga ko'ra, taxminan 1898 yilda uni amerikalik muhandis Jennings Koks aralashtirgan. Ernest Xemingueyning sevimli kokteyli."),
+      "Куба, конец XIX века. По легенде, у американского инженера Дженнингса Кокса перед приёмом гостей закончился джин, и он смешал местный ром с цитрусом и сахаром. Коктейль назвали в честь соседнего посёлка Дайкири. Его обожал Хемингуэй: в гаванском баре «Флоридита» писатель до сих пор стоит у стойки, отлитый в бронзе.",
+      "Kuba, XIX asr oxiri. Rivoyatga ko'ra, amerikalik muhandis Jennings Koksning mehmonlar kelishi oldidan jini tugab qolgan va u mahalliy romni sitrus va shakar bilan aralashtirgan. Kokteyl qo'shni Daykiri qishlog'i nomi bilan atalgan. Uni Xeminguey juda yaxshi ko'rgan: Gavanadagi «Floridita» barida yozuvchi hozir ham peshtaxta yonida bronza haykal bo'lib turibdi."),
     margarita: S(
-      "Родом из Мексики 1930–40-х годов, автора точно не знает никто: легенд не меньше пяти. Margarita по-испански значит «маргаритка».",
-      "Vatani 1930–40-yillar Meksikasi, muallifini aniq hech kim bilmaydi: rivoyatlar beshtadan kam emas. Margarita ispanchada «moychechak» degani."),
+      "У Маргариты столько родителей, что правду уже не узнать. По одной легенде, бармен из Тихуаны придумал её для танцовщицы, которая не переносила ничего, кроме текилы. По другой, светская дама Маргарита Сеймс смешала коктейль для друзей на вилле в Акапулько. По-испански margarita значит «маргаритка».",
+      "Margaritaning «ota-onasi» shu qadar ko'pki, haqiqatni endi bilib bo'lmaydi. Bir rivoyatga ko'ra, Tixuanalik barmen uni tekiladan boshqa hech narsani ko'tara olmaydigan raqqosa uchun o'ylab topgan. Boshqasiga ko'ra, Margarita Seyms ismli xonim uni Akapulkodagi villada do'stlariga aralashtirgan. Ispanchada margarita «moychechak» degani."),
     ginTonic: S(
-      "Родился в британской Индии XIX века: офицеры пили горький хинин от малярии и смягчали его джином. Лекарство давно в прошлом, а сочетание осталось.",
-      "XIX asrda Britaniya Hindistonida tug'ilgan: zobitlar bezgakka qarshi achchiq xinin ichib, uni jin bilan yumshatgan. Dori allaqachon o'tmishda qoldi, uyg'unlik esa saqlanib qoldi."),
+      "Коктейль, который начинался как лекарство. В Индии XIX века британские офицеры пили горький хинин от малярии и, чтобы проглотить его, добавляли джин и сахар. Черчиллю приписывают слова, что джин-тоник спас больше английских жизней, чем все врачи империи.",
+      "Dori sifatida boshlangan kokteyl. XIX asr Hindistonida britaniyalik zobitlar bezgakka qarshi achchiq xinin ichishgan va yutish oson bo'lsin deb jin bilan shakar qo'shishgan. Cherchillga shunday so'zlar nisbat beriladi: jin-tonik imperiyadagi barcha shifokorlardan ko'ra ko'proq ingliz hayotini saqlab qolgan."),
     longIsland: S(
-      "Назван в честь острова Лонг-Айленд в штате Нью-Йорк. Самая известная версия: в 1972 году его придумал бармен Роберт Батт для конкурса коктейлей. Чая в составе нет.",
-      "Nyu-York shtatidagi Long-Aylend oroli sharafiga atalgan. Eng mashhur talqin: 1972 yilda uni barmen Robert Batt kokteyllar tanlovi uchun o'ylab topgan. Tarkibida choy yo'q."),
+      "Самый коварный коктейль карты: пять крепких напитков, а пьётся легко. Назван в честь острова Лонг-Айленд под Нью-Йорком, где в 1972 году бармен Роберт Батт придумал его для конкурса. Есть и легенда постарше: во времена сухого закона крепкое маскировали под безобидный холодный чай. Чая в нём нет.",
+      "Kartadagi eng ayyor kokteyl: beshta kuchli ichimlik, lekin oson ichiladi. Nyu-York yaqinidagi Long-Aylend oroli sharafiga atalgan, 1972 yilda barmen Robert Batt uni o'sha yerda tanlov uchun o'ylab topgan. Eskiroq rivoyat ham bor: quruq qonun davrida kuchli ichimlikni beozor sovuq choy qilib ko'rsatishgan. Ichida choy yo'q."),
 
     /* III. Лимонады */
     strawberryMango: S(
-      "Самый понятный лимонад карты: сладкая клубника, спелое манго и лимонная кислинка. Его удобно предлагать, когда гость не знает, что выбрать.",
-      "Kartadagi eng tushunarli limonad: shirin qulupnay, pishgan mango va limon nordonligi. Mehmon nima tanlashni bilmaganda taklif qilish qulay."),
+      "Манго в Индии называют королём фруктов и выращивают больше четырёх тысяч лет. Здесь его бархатная сладость встречается с клубникой и лимонной кислинкой. Самый солнечный лимонад карты: его легко предложить, когда гость не может выбрать.",
+      "Hindistonda mangoni mevalar shohi deyishadi va to'rt ming yildan ortiq yetishtirishadi. Bu yerda uning baxmaldek shirinligi qulupnay va limon nordonligi bilan uchrashadi. Kartadagi eng quyoshli limonad: mehmon tanlay olmaganda taklif qilish oson."),
     citrusPassion: S(
-      "Три цитруса и маракуйя: яркий, кисло-сладкий, хорошо освежает. Маракуйя родом из Южной Америки, её ещё называют «фруктом страсти».",
-      "Uchta sitrus va marakuyya: yorqin, nordon-shirin, yaxshi tetiklashtiradi. Marakuyyaning vatani Janubiy Amerika, uni «ehtiros mevasi» ham deyishadi."),
+      "Маракуйю называют «фруктом страсти», но любовь тут ни при чём: испанские миссионеры увидели в её цветке символы страстей Христовых. Вкус у неё дерзкий, тропический. Вместе с апельсином, грейпфрутом и лимоном получается самый яркий и бодрый лимонад.",
+      "Marakuyyani «ehtiros mevasi» deyishadi, lekin bu sevgi haqida emas: ispan missionerlari uning gulida Iso azoblari ramzlarini ko'rishgan. Ta'mi dadil, tropik. Apelsin, greypfrut va limon bilan birga eng yorqin va tetik limonad chiqadi."),
     raspPistachio: S(
-      "Малина и ореховая фисташка: десертный лимонад с мягкой кислинкой. Подойдёт тем, кто любит сладкое, но не приторное.",
-      "Malina va yong'oqli pista: yumshoq nordonlikka ega desert limonadi. Shirinni yoqtiradigan, lekin haddan ziyod shirinni xohlamaydiganlarga mos."),
+      "В Иране фисташку зовут «смеющимся орехом»: спелая скорлупа раскрывается, будто улыбается. Здесь её сливочная ореховая нота смягчает яркую малину. Получается десерт в бокале: сладкий, но с лёгкой кислинкой, чтобы не было приторно.",
+      "Eronda pistani «kulayotgan yong'oq» deyishadi: pishgan po'chog'i xuddi jilmaygandek ochiladi. Bu yerda uning qaymoqli yong'oq notasi yorqin malinani yumshatadi. Qadahdagi desert chiqadi: shirin, lekin bemaza bo'lmasligi uchun yengil nordon."),
     saganApple: S(
-      "Саган-дайля, ароматная горная трава из Сибири: в Бурятии её издавна заваривают как бодрящий чай. Здесь она с яблоком и под малиновой пеной.",
-      "Sagan-dayla, Sibirning xushbo'y tog' o'ti: Buryatiyada uni azaldan tetiklashtiruvchi choy sifatida damlashadi. Bu yerda u olma bilan va malina ko'pigi ostida."),
+      "Саган-дайля растёт высоко в горах Сибири, там, где уже почти нет деревьев. Буряты издавна заваривают эту траву, когда нужны силы: её называют «продлевающей жизнь». Здесь её ягодный аромат соединён с яблоком и спрятан под малиновой пеной.",
+      "Sagan-dayla Sibir tog'larining balandida, daraxtlar deyarli o'smaydigan joyda o'sadi. Buryatlar bu o'tni azaldan kuch kerak bo'lganda damlaydi: uni «umrni uzaytiruvchi» deyishadi. Bu yerda uning rezavorli hidi olma bilan qo'shilib, malina ko'pigi ostiga yashiringan."),
     strawberryMintSour: S(
-      "Сауэр, от английского sour, «кислый»: стиль «кислое со сладким» под шапкой пены. Здесь клубника, мята и травяной вермут.",
-      "Sauer, inglizcha sour, «nordon» so'zidan: ko'pik ostidagi «nordon-shirin» uslub. Bu yerda qulupnay, yalpiz va o'tli vermut."),
+      "Сауэр, от английского sour, «кислый»: один из самых старых стилей в баре, кислое со сладким под шапкой пены. Пена здесь не украшение, она делает вкус мягким и бархатным. Клубника даёт сладость, мята прохладу, вермут травяную глубину.",
+      "Sauer, inglizcha sour, «nordon» so'zidan: bardagi eng qadimgi uslublardan biri, ko'pik ostidagi nordon-shirin. Ko'pik bu yerda bezak emas, u ta'mni yumshoq va baxmaldek qiladi. Qulupnay shirinlik, yalpiz salqinlik, vermut o'tli chuqurlik beradi."),
     aloeFeijoa: S(
-      "Фейхоа, зелёная ягода родом из Южной Америки: по вкусу что-то между клубникой и ананасом. С алоэ получается свежий, не приторный спритц.",
-      "Feyxoa, vatani Janubiy Amerika bo'lgan yashil meva: ta'mi qulupnay va ananas oralig'ida. Aloe bilan tetik, haddan ziyod shirin bo'lmagan spritz chiqadi."),
+      "Фейхоа родом из гор Южной Америки и названа в честь натуралиста Жуана да Силва Фейжо. По вкусу это клубника, ананас и чуть-чуть мяты в одной ягоде. С алоэ и пузырьками получается лёгкий зелёный спритц, который освежает, а не насыщает.",
+      "Feyxoaning vatani Janubiy Amerika tog'lari, u tabiatshunos Juan da Silva Feyjo sharafiga atalgan. Ta'mi bitta mevadagi qulupnay, ananas va ozgina yalpiz. Aloe va pufakchalar bilan yengil yashil spritz chiqadi, u to'ydirmaydi, tetiklashtiradi."),
 
     /* IV. Red Bull */
     rbPomVanilla: S(
-      "Red Bull появился в Австрии в 1987 году, а идею его создатель привёз из Таиланда. Здесь энергетик с гранатом и ванилью, зёрна граната ложатся на дно.",
-      "Red Bull 1987 yilda Avstriyada paydo bo'lgan, g'oyasini esa yaratuvchisi Tailanddan olib kelgan. Bu yerda energetik anor va vanil bilan, anor donalari tubiga cho'kadi."),
+      "В 1982 году австриец Дитрих Матешиц прилетел в Таиланд, выпил местный тоник «Красный бык» и забыл про усталость после перелёта. Через пять лет он запустил Red Bull. Здесь энергетик смягчён ванилью, а гранат звучит дважды: соком и зёрнами, которые ложатся на дно как рубины.",
+      "1982 yilda avstriyalik Ditrix Mateshits Tailandga uchib kelib, mahalliy «Qizil buqa» tonigini ichgan va parvozdan keyingi charchoqni unutgan. Besh yildan so'ng u Red Bull'ni chiqargan. Bu yerda energetik vanil bilan yumshatilgan, anor esa ikki marta: sharbat va tubiga yoqutdek cho'kadigan donalar."),
     rbGrapefruitMint: S(
-      "На Red Bull без сахара: горьковатый грейпфрут и свежая мята. Самый лёгкий и освежающий из трёх.",
-      "Shakarsiz Red Bull asosida: achchiqroq greypfrut va yangi yalpiz. Uchtasi ichida eng yengil va tetiklashtiruvchisi."),
+      "Грейпфрут появился на Барбадосе триста лет назад, когда случайно скрестились апельсин и помело. Название значит «виноградный фрукт»: его плоды висят гроздьями. Здесь его горчинка, свежая мята и Red Bull без сахара: самый лёгкий и бодрый микс из трёх.",
+      "Greypfrut uch yuz yil avval Barbadosda apelsin va pomelo tasodifan chatishganda paydo bo'lgan. Nomi «uzum mevasi» degani: mevalari shingil bo'lib osilib turadi. Bu yerda uning achchiqligi, yangi yalpiz va shakarsiz Red Bull: uchtasi ichida eng yengil va tetik miks."),
     gin97: S(
-      "Джин с энергетиком и лаймом. Единственный напиток с алкоголем в этом разделе: об этом стоит сказать гостю заранее.",
-      "Energetik va laymli jin. Bu bo'limdagi yagona alkogolli ichimlik: buni mehmonga oldindan aytgan ma'qul."),
+      "Джин начинался в Голландии как аптечная можжевеловая настойка, а потом покорил Лондон. Здесь он встречается с энергетиком и лаймом: бодро, сухо, цитрусово. Это единственный напиток с алкоголем в разделе, об этом стоит сказать гостю заранее.",
+      "Jin Gollandiyada dorixonadagi archa damlamasi sifatida boshlangan, keyin Londonni zabt etgan. Bu yerda u energetik va laym bilan uchrashadi: tetik, quruq, sitrusli. Bu bo'limdagi yagona alkogolli ichimlik, buni mehmonga oldindan aytgan ma'qul."),
 
     /* V. Авторский чай */
     icedAloeApple: S(
-      "Ганпаудер, «порох»: китайский зелёный чай, листья которого скручены в тугие шарики, похожие на дробь. Подаётся холодным, с яблоком и алоэ.",
-      "Ganpauder, «porox»: barglari sochma o'qqa o'xshash zich sharchalarga o'ralgan Xitoy ko'k choyi. Sovuq holda, olma va aloe bilan beriladi."),
+      "Ганпаудер, «порох»: листья этого китайского чая скручены в тугие шарики, похожие на старинную дробь, а в воде они раскрываются, как маленькие цветы. Мы подаём его холодным, с зелёным яблоком, мёдом алоэ и холодком эвкалипта. Чай, который освежает лучше лимонада.",
+      "Ganpauder, «porox»: bu Xitoy choyining barglari qadimgi sochma o'qqa o'xshash zich sharchalarga o'ralgan, suvda esa mitti gullardek ochiladi. Biz uni sovuq holda, yashil olma, aloe asali va evkalipt salqinligi bilan beramiz. Limonaddan ham yaxshiroq tetiklashtiradigan choy."),
     puerhGingerPom: S(
-      "Пуэр, выдержанный чай из китайской провинции Юньнань: его прессуют в «блины» и хранят годами. Здесь он с имбирём, мятой и каркаде: согревает.",
-      "Puer, Xitoyning Yunnan viloyatidan yillantirilgan choy: uni «kulcha» qilib presslab, yillab saqlashadi. Bu yerda zanjabil, yalpiz va karkade bilan: isitadi."),
+      "Пуэр веками везли из Юньнани в Тибет по Чайно-конному пути: его прессовали в плотные «блины», и в дороге чай только взрослел, как хорошее вино. Плитками пуэра даже платили вместо денег. Здесь он с имбирём, горной мятой и рубиновым каркаде: согревает с первого глотка.",
+      "Puerni asrlar davomida Yunnandan Tibetga Choy-ot yo'li bo'ylab tashishgan: uni zich «kulcha» qilib presslashgan va yo'lda choy yaxshi vino kabi yetilgan. Puer plitkalari bilan hatto pul o'rnida to'lashgan. Bu yerda u zanjabil, tog' yalpizi va yoqutdek karkade bilan: birinchi qultumdan isitadi."),
     rooibosGrapefruit: S(
-      "Ройбуш, «красный куст», растёт только в горах Седерберг в ЮАР. В самом ройбуше нет кофеина, поэтому его часто выбирают на вечер.",
-      "Roybush, «qizil buta», faqat JARdagi Sederberg tog'larida o'sadi. Roybushning o'zida kofein yo'q, shuning uchun uni ko'pincha kechqurunga tanlashadi."),
+      "Ройбуш растёт только в одном месте на планете: в горах Седерберг на юге Африки. Его зелёные иголочки становятся красными на солнце, отсюда имя «красный куст». Кофеина в ройбуше нет, поэтому этот чай с грейпфрутом и вишней можно смело советовать на вечер.",
+      "Roybush sayyorada faqat bir joyda o'sadi: Afrika janubidagi Sederberg tog'larida. Uning yashil ignachalari quyoshda qizaradi, «qizil buta» nomi shundan. Roybushda kofein yo'q, shuning uchun greypfrut va olchali bu choyni kechqurunga bemalol tavsiya qilish mumkin."),
     lindenCherryGrape: S(
-      "Липовый цвет веками заваривают как согревающий напиток. Здесь к нему добавлены вишня, чёрная смородина и специи: ягодный, пряный, для прохладного вечера.",
-      "Jo'ka gulini asrlar davomida isituvchi ichimlik sifatida damlashadi. Bu yerda unga olcha, qora smorodina va ziravorlar qo'shilgan: rezavorli, xushbo'y, salqin oqshom uchun."),
+      "Липовый цвет заваривали ещё наши прабабушки, когда за окном холодало. Мы добавили к нему вишню, чёрную смородину и специи. Получился чай, который пахнет как тёплый ягодный пирог: для долгого разговора в прохладный вечер.",
+      "Jo'ka gulini momolarimiz ham tashqarida sovuq tushganda damlashgan. Biz unga olcha, qora smorodina va ziravorlar qo'shdik. Iliq rezavorli pirogdek hid taratadigan choy chiqdi: salqin oqshomdagi uzoq suhbat uchun."),
     saganMix: S(
-      "Название саган-дайля переводят с бурятского как «белое крыло». Траву собирают в горах Сибири и добавляют к чёрному чаю щепоткой: аромат яркий, ягодный.",
-      "Sagan-dayla nomini buryat tilidan «oq qanot» deb tarjima qilishadi. O'tni Sibir tog'larida terib, qora choyga chimdim qo'shishadi: hidi yorqin, rezavorli."),
+      "По бурятской легенде, воины, возвращаясь с победой, втыкали копья в склоны Саян, чтобы отдать силу земле, и на этих местах выросла саган-дайля, «белое крыло». Щепотки этой травы хватает, чтобы чёрный чай запах лесными ягодами.",
+      "Buryat rivoyatiga ko'ra, g'alaba bilan qaytgan jangchilar kuchini yerga berish uchun nayzalarini Sayan tog' yonbag'irlariga sanchishgan va o'sha joylarda sagan-dayla, «oq qanot» o'sib chiqqan. Qora choy o'rmon rezavorlari hidini berishi uchun bu o'tdan bir chimdim yetadi."),
 
     /* VI. Кофе */
     jezva: S(
-      "Кофе в джезве варят на Востоке больше пяти веков, а турецкая кофейная традиция внесена в список наследия ЮНЕСКО. Оливки рядом: греческий акцент.",
-      "Jezvada qahva Sharqda besh asrdan ortiq qaynatiladi, turk qahva an'anasi esa YUNESKO merosi ro'yxatiga kiritilgan. Yonidagi zaytun: yunoncha urg'u."),
+      "В Турции говорят: «Чашка кофе помнится сорок лет». Кофе в джезве варят на Востоке больше пяти веков, эта традиция внесена в список наследия ЮНЕСКО, а по гуще на дне чашки до сих пор гадают. Оливки рядом добавляют греческий акцент.",
+      "Turkiyada shunday deyishadi: «Bir finjon qahvaning qirq yillik xotirasi bor». Jezvada qahva Sharqda besh asrdan ortiq qaynatiladi, bu an'ana YUNESKO merosi ro'yxatiga kiritilgan, finjon tubidagi quyqaga qarab esa hozir ham fol ochishadi. Yonidagi zaytun yunoncha urg'u beradi."),
     pistachioLatte: S(
-      "Latte по-итальянски просто «молоко». Морская соль не делает кофе солёным: она подчёркивает сладость фисташки.",
-      "Latte italyanchada shunchaki «sut» degani. Dengiz tuzi qahvani sho'r qilmaydi: u pistaning shirinligini ta'kidlaydi."),
+      "Если в Италии попросить «латте», вам принесут стакан молока: слово значит именно это. А щепотка морской соли здесь работает как у кондитеров: кофе не становится солёным, зато фисташка звучит слаще и глубже.",
+      "Italiyada «latte» so'rasangiz, sizga bir stakan sut olib kelishadi: so'z aynan shuni anglatadi. Bir chimdim dengiz tuzi esa bu yerda qandolatchilardagidek ishlaydi: qahva sho'r bo'lmaydi, lekin pista shirinroq va chuqurroq seziladi."),
     rafHalva: S(
-      "Раф придумали в Москве в 1990-е: по легенде, в кофейне Coffee Bean гость по имени Рафаэль попросил взбить эспрессо со сливками. У нас раф на молоке и с арахисовой халвой.",
-      "Rafni 1990-yillarda Moskvada o'ylab topishgan: rivoyatga ko'ra, Coffee Bean qahvaxonasida Rafael ismli mehmon espressoni qaymoq bilan ko'pirtirishni so'ragan. Bizda raf sutda va yeryong'oq holvasi bilan."),
+      "Москва, девяностые. Постоянный гость кофейни Coffee Bean по имени Рафаэль не любил обычный кофе, и бариста взбили для него эспрессо со сливками. Другие гости стали просить «как Рафу», так напиток получил имя. У нас раф готовят на молоке и с арахисовой халвой.",
+      "Moskva, to'qsoninchi yillar. Coffee Bean qahvaxonasining doimiy mehmoni Rafael oddiy qahvani yoqtirmagan va baristalar unga espressoni qaymoq bilan ko'pirtirib berishgan. Boshqa mehmonlar «Rafnikidek» so'ray boshlagan, ichimlik nomini shunday olgan. Bizda raf sutda va yeryong'oq holvasi bilan tayyorlanadi."),
 
     /* VII. Виды чая */
     milkOolong: S(
-      "Улун, чай «между» зелёным и чёрным. Родиной молочного улуна считают Тайвань и сорт Цзинь Сюань: за мягкую сливочную ноту его и полюбили.",
-      "Ulun, ko'k va qora choy «orasidagi» choy. Sutli ulunning vatani Tayvan va Szin Syuan navi hisoblanadi: uni aynan yumshoq qaymoqli notasi uchun sevishadi."),
+      "Улун живёт между зелёным и чёрным чаем. Сорт Цзинь Сюань вывели на Тайване в 1980-е, и он покорил всех нежным сливочным ароматом. Мягкий, без горечи: идеальный чай для тех, кто говорит «я не люблю крепкий».",
+      "Ulun ko'k va qora choy o'rtasida yashaydi. Szin Syuan navi 1980-yillarda Tayvanda yaratilgan va nozik qaymoqli hidi bilan hammani maftun etgan. Yumshoq, achchiqsiz: «men kuchli choyni yoqtirmayman» deydiganlar uchun ideal choy."),
     buckwheat: S(
-      "Гречишный чай любят в Китае, Корее и Японии. Это обжаренные зёрна татарской гречихи: кофеина нет, поэтому его часто берут на вечер.",
-      "Marjumak choyini Xitoy, Koreya va Yaponiyada yaxshi ko'rishadi. Bu tatar marjumagining qovurilgan donlari: kofein yo'q, shuning uchun ko'pincha kechqurunga olishadi."),
+      "Это вообще не чай, а обжаренные зёрна татарской гречихи. В Японии его называют соба-ча и подают вместо воды. Пахнет свежим печеньем и жареными орехами. Кофеина нет, поэтому его часто берут на вечер.",
+      "Bu umuman choy emas, tatar marjumagining qovurilgan donlari. Yaponiyada uni soba-cha deyishadi va suv o'rnida berishadi. Yangi pechenye va qovurilgan yong'oq hidini beradi. Kofein yo'q, shuning uchun ko'pincha kechqurunga olishadi."),
     rooibosTea: S(
-      "Ройбуш на языке африкаанс значит «красный куст». Растёт только в ЮАР, в горах Седерберг. Кофеина в нём нет.",
-      "Roybush afrikaans tilida «qizil buta» degani. Faqat JARda, Sederberg tog'larida o'sadi. Unda kofein yo'q."),
+      "«Красный куст» растёт только в горах Седерберг в Южной Африке: вырастить его в других местах так и не получилось. Вкус мягкий, медово-карамельный. Кофеина в нём нет совсем.",
+      "«Qizil buta» faqat Janubiy Afrikadagi Sederberg tog'larida o'sadi: uni boshqa joyda yetishtirish hech kimga nasib qilmagan. Ta'mi yumshoq, asal-karamelli. Unda kofein umuman yo'q."),
     daHongPao: S(
-      "«Большой красный халат» с гор Уишань. По одной из легенд, чиновник вылечился этим чаем и в благодарность укрыл чайные кусты своим красным халатом.",
-      "Uishan tog'laridan «Katta qizil to'n». Rivoyatlardan biriga ko'ra, amaldor shu choy bilan tuzalib, minnatdorchilik sifatida choy butalarini qizil to'ni bilan yopgan."),
+      "«Большой красный халат». По легенде, чиновник вылечился этим чаем и в благодарность укрыл кусты своей красной мантией. Материнские кусты до сих пор растут на отвесной скале в горах Уишань, а их чай продавали на аукционах дороже золота. Вкус глубокий: тёмный шоколад, сухофрукты, дымок.",
+      "«Katta qizil to'n». Rivoyatga ko'ra, amaldor shu choy bilan tuzalib, minnatdorchilik sifatida butalarni qizil to'ni bilan yopgan. Ona butalar hozir ham Uishan tog'laridagi tik qoyada o'sadi, ularning choyi auksionlarda oltindan qimmatga sotilgan. Ta'mi chuqur: qora shokolad, quritilgan mevalar, tutun."),
     herbal: S(
-      "Травяной сбор без чайного листа: мята, шиповник и цитрусовые ноты. Кофеина нет, поэтому хорошо подходит после ужина.",
-      "Choy bargisiz o'simlik yig'masi: yalpiz, na'matak va sitrus notalari. Kofein yo'q, shuning uchun kechki ovqatdan keyin juda mos."),
+      "Чайного листа здесь нет: только травы, мята, шиповник и цитрусовые ноты. Освежает и успокаивает одновременно. Кофеина нет, поэтому это лучший финал плотного ужина.",
+      "Bu yerda choy bargi yo'q: faqat o'tlar, yalpiz, na'matak va sitrus notalari. Bir vaqtda ham tetiklashtiradi, ham tinchlantiradi. Kofein yo'q, shuning uchun to'yimli kechki ovqatning eng yaxshi yakuni."),
     jasmine: S(
-      "Жасминовый чай делают в Китае около тысячи лет: зелёный чай несколько ночей перекладывают свежими цветами, пока лист не впитает аромат.",
-      "Yasmin choyi Xitoyda ming yilga yaqin tayyorlanadi: ko'k choy bir necha kecha yangi gullar bilan qatlanadi, barg hidni shimib olguncha."),
+      "Цветы жасмина собирают днём, пока бутоны закрыты, а ночью они раскрываются прямо на чайном листе и отдают ему аромат. Для лучших сортов это повторяют до семи ночей подряд. В Китае так делают уже около тысячи лет.",
+      "Yasmin gullari kunduzi, g'unchalar yopiq paytida teriladi, kechasi esa ular choy bargi ustida ochilib, hidini beradi. Eng yaxshi navlar uchun buni ketma-ket yetti kechagacha takrorlashadi. Xitoyda ming yilga yaqin shunday qilishadi."),
     gunpowderTea: S(
-      "Ганпаудер, «порох»: листья скручены в плотные шарики, похожие на старинную дробь. Именно на нём заваривают знаменитый марокканский мятный чай.",
-      "Ganpauder, «porox»: barglari qadimgi sochma o'qqa o'xshash zich sharchalarga o'ralgan. Mashhur Marokash yalpizli choyi aynan shu choyda damlanadi."),
+      "«Порох»: листья скручены в тугие шарики, похожие на дробь, а в кипятке они с лёгким треском раскрываются. Именно на ганпаудере в Марокко заваривают знаменитый мятный чай и льют его в стакан с высоты, чтобы получилась пенка.",
+      "«Porox»: barglari sochma o'qqa o'xshash zich sharchalarga o'ralgan, qaynoq suvda esa yengil chirsillab ochiladi. Marokashda mashhur yalpizli choy aynan ganpauderda damlanadi va ko'pik hosil bo'lishi uchun stakanga balanddan quyiladi."),
     earlGrey: S(
-      "Назван в честь графа Чарльза Грея, премьер-министра Великобритании 1830-х годов. Чёрный чай с маслом бергамота, цитруса из Южной Италии.",
-      "1830-yillardagi Buyuk Britaniya bosh vaziri graf Charlz Grey sharafiga atalgan. Janubiy Italiya sitrusi bo'lgan bergamot moyi qo'shilgan qora choy."),
+      "Назван в честь графа Чарльза Грея, премьер-министра Великобритании. По легенде, рецепт ему подарил китайский мандарин в благодарность за спасение сына. Секрет в масле бергамота, цитруса с побережья Южной Италии.",
+      "Buyuk Britaniya bosh vaziri graf Charlz Grey sharafiga atalgan. Rivoyatga ko'ra, retseptni unga xitoylik mandarin o'g'lini qutqargani uchun minnatdorchilik sifatida sovg'a qilgan. Siri bergamot moyida, bu Janubiy Italiya sohilining sitrusi."),
     assam: S(
-      "Ассам, штат на северо-востоке Индии в долине реки Брахмапутры. Крепкий солодовый чай, основа «английского завтрака»: хорош с молоком.",
-      "Assam, Hindiston shimoli-sharqida, Braxmaputra daryosi vodiysidagi shtat. Kuchli, solodli choy, «ingliz nonushtasi»ning asosi: sut bilan yaxshi ketadi.")
+      "В 1823 году шотландец Роберт Брюс нашёл в джунглях индийского Ассама дикие чайные деревья, и у Китая появился соперник. Чай из долины Брахмапутры крепкий, солодовый, с густым янтарным цветом. Это основа «английского завтрака», и он отлично дружит с молоком.",
+      "1823 yilda shotlandiyalik Robert Bryus Hindistonning Assam changalzorlarida yovvoyi choy daraxtlarini topgan va Xitoyga raqib paydo bo'lgan. Braxmaputra vodiysi choyi kuchli, solodli, quyuq qahrabo rangli. Bu «ingliz nonushtasi»ning asosi va sut bilan juda yaxshi kelishadi.")
   };
 })();
