@@ -725,8 +725,11 @@
 
   /* ---------------- сцена ---------------- */
   var sid = 0;
+  var NOP = function () {};
+  var MUTE = { tick: NOP, pour: NOP, drop: NOP, mix: NOP, clink: NOP, complete: NOP, correct: NOP, wrong: NOP };
   function Stage(host, item, opt) {
     this.host = host; this.item = item; this.opt = opt || {};
+    this.S = this.opt.mute ? MUTE : Snd;
     this.g = GL[item.gl];
     this.id = "st" + (++sid);
     this.layers = []; this.foamL = []; this.tweens = []; this.parts = []; this.bubbles = []; this.blobs = []; this.floaters = [];
@@ -793,7 +796,7 @@
       '<g clip-path="url(#' + id + 'o)"><rect class="st-glint" x="-60" y="0" width="46" height="300" fill="url(#' + id + 'gl)" opacity="0"/></g>' +
       '<g class="st-gfront"></g></g>' +
       '<g class="st-steam"></g><g mask="url(#' + id + 'vm)"><g class="st-vessel"></g></g><g class="st-fx"></g>';
-    svg.innerHTML = html;
+    svg.innerHTML = html.replace(/ filter="url\(#[^"]*\)"/g, "").replace('rfl)" opacity=".7"', 'rfl)" opacity=".3"');
     this.host.appendChild(svg);
     this.svg = svg;
     var q = function (s) { return svg.querySelector(s); };
@@ -916,7 +919,7 @@
     if (this.instant) { L.cur = share; return Promise.resolve(); }
     var vt = ing.kind === "coffee" && g.opaque ? "cezve" : (VESSEL_OF[ing.kind] || "bottle");
     var P = g.pour, ang = ANGLE[vt], v = this.vessel(vt, ing);
-    Snd.tick();
+    self.S.tick();
     return this.tween(460 / sp, function (p) {
       var e = easeOutExpo(p);
       v.set(lerp(P.x + 100, P.x + 16, e), lerp(P.y - 78, P.y - 8, e), lerp(14, -18, easeBack(p)), Math.min(1, p * 2.4));
@@ -926,7 +929,7 @@
       }, smooth);
     }).then(function () {
       var dur = clamp(560 + share * 1500, 640, 1700) / sp;
-      Snd.pour(dur / 1000);
+      self.S.pour(dur / 1000);
       var thin = ["spirit", "water", "soda", "tonic", "energy", "sparkling"].indexOf(ing.kind) >= 0;
       var visc = ["syrup", "puree", "conc", "jam"].indexOf(ing.kind) >= 0;
       self.$j0.setAttribute("stop-color", ing.c); self.$j1.setAttribute("stop-color", ing.c);
@@ -976,7 +979,7 @@
     if (this.instant) { L.cur = L.share; return Promise.resolve(); }
     var P = { x: 118, y: Math.max(26, g.rim - 22) }, v = this.vessel("spoon", ing);
     var loads = v.el.querySelectorAll(".v-load");
-    Snd.tick();
+    self.S.tick();
     return this.tween(440 / sp, function (p) {
       var e = easeOutExpo(p);
       v.set(lerp(P.x + 90, P.x, e), lerp(P.y - 60, P.y, e), lerp(10, -4, easeBack(p)), Math.min(1, p * 2.4), 1.2);
@@ -1029,7 +1032,7 @@
   /* --- гарнир --- */
   SP._garnish = function (key, sp) {
     var self = this, ing = N.ING[key], g = this.g, gar = ing.gar;
-    if (!this.instant) Snd.tick();
+    if (!this.instant) self.S.tick();
     if (gar === "wheel") {
       var R = Math.min(17, g.r0 * 0.52), gx = 120 + g.r0 - R * 0.35, gy = g.rim - R * 0.42;
       var el = this.mk("g", null, this.$gfront);
@@ -1039,7 +1042,7 @@
         var e = easeBack(p);
         el.setAttribute("transform", "translate(" + f1(gx + (1 - p) * 30) + " " + f1(lerp(gy - 96, gy, e)) + ") rotate(" + f1(lerp(-150, -14, easeOut(p))) + ") scale(1 .96)");
         el.setAttribute("opacity", Math.min(1, p * 3).toFixed(2));
-      }, linear).then(function () { self.kick(0.5); Snd.drop(); });
+      }, linear).then(function () { self.kick(0.5); self.S.drop(); });
     }
     if (gar === "olives") {
       var pl = this.mk("g", null, this.$side);
@@ -1136,7 +1139,7 @@
       var setSp = function (x, y, r, o) { spoon.set(x, y, r, o, 0.92); spoon2.set(x + (x - 120) * 0.14 + 1.6, y + 1, r * 1.15, o * 0.8, 0.98); };
       var ys0 = self.surfaceY();
       var tipY = clamp(ys0 + (g.bot - ys0) * 0.55, g.rim + 10, g.bot - 6);
-      if (stir) Snd.mix();
+      if (stir) self.S.mix();
       var swirlT = 0;
       if (stir) self.stirX = 120;
       return self.tween(stir ? 420 / sp : 10, function (p) {
@@ -1161,7 +1164,7 @@
           for (var dr = 0; dr < 3; dr++) self.splash(sx0, self.surfaceY(), css(self.final));
         }
         self.done = true;
-        Snd.complete();
+        self.S.complete();
         self.glint();
         self.dew();
         if (self.opt.zoom !== false) self.zoomIn();
@@ -1181,7 +1184,7 @@
     var base = mixC(all.map(function (l) { return { c: l.col, w: l.cur }; }));
     this.final = shade(lerpC(base, gray(base), 0.65), 0.6);
     var m0 = this.mixM;
-    if (!this.instant) { Snd.wrong(); this.reject(); }
+    if (!this.instant) { self.S.wrong(); this.reject(); }
     return this.tween(900, function (p) { self.mixM = lerp(m0, 1, p); self.tint *= (1 - p * 0.4); }).then(function () { self.done = true; self.bloom = 0.25; });
   };
   /* камера: после подачи плавно приближаемся к бокалу */
@@ -1296,7 +1299,7 @@
   SP.loop = function (now) {
     if (this.dead) return;
     var idle = !this.tweens.length && !this.parts.length && !this.blobs.length && !this.stream && this.agit < 0.03 && Math.abs(this.tv) < 0.02 && Math.abs(this.wv) < 0.02;
-    if (idle && !this.fizz && ((this.fr = (this.fr || 0) + 1) & 1)) { this.raf = requestAnimationFrame(this.loop); return; }
+    if (now - this.last < (idle ? (this.fizz ? 30 : 46) : 12)) { this.raf = requestAnimationFrame(this.loop); return; }
     var dt = Math.min(0.05, (now - this.last) / 1000);
     this.last = now;
     var t = (now - this.t0) / 1000, i, g = this.g, K = g.K;
@@ -1566,7 +1569,7 @@
           var surf = lf + ff > 0.004 ? topY : g.bot - 2;
           if (q.y >= surf - 1 || q.life <= 0) {
             this.ripple(q.x, surf);
-            if (!q.quiet && (q.kind === "drop" || !this.lumpSnd || now - this.lumpSnd > 160)) { Snd.drop(); this.lumpSnd = now; }
+            if (!q.quiet && (q.kind === "drop" || !this.lumpSnd || now - this.lumpSnd > 160)) { this.S.drop(); this.lumpSnd = now; }
             if (q.dye) this.tint = Math.min(0.55, this.tint + 0.2);
             if (q.kind === "drop" && !q.quiet && lf > 0.02) this.blob(q.x, surf + 3, hex2rgb(q.col));
             if (q.kind === "lump" && !q.foam && lf > 0.02) this.blob(q.x, surf + 4, hex2rgb(q.col));
@@ -1600,7 +1603,7 @@
   SP.splash = function (x, y, c, k) {
     k = k || 1;
     for (var i = 0; i < 2; i++) {
-      var el = this.mk("circle", { r: (0.7 + Math.random() * 1.1).toFixed(2), fill: c, stroke: "#fff", "stroke-opacity": ".45", "stroke-width": ".35" }, this.$fx);
+      var el = this.mk("circle", { cx: f1(x), cy: f1(y - 1), r: (0.7 + Math.random() * 1.1).toFixed(2), fill: c, stroke: "#fff", "stroke-opacity": ".45", "stroke-width": ".35" }, this.$fx);
       this.parts.push({ el: el, x: x + (Math.random() * 6 - 3), y: y - 1, vx: (Math.random() * 2 - 1) * 46 * k, vy: (-50 - Math.random() * 60) * k, g: 620, life: 0.45 * k, kind: "splash" });
     }
   };

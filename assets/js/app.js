@@ -318,7 +318,7 @@
       host.setAttribute("aria-label", L(it));
       cap.innerHTML = "<b>" + esc(L(it)) + "</b><span>" + esc(L(N.SEC[it.s])) + "</span>";
       cap.classList.remove("fade");
-      var st = new G.Stage(host, it, {});
+      var st = new G.Stage(host, it, { mute: true });
       app.stages.push(st);
       st.svg.style.transition = "opacity .5s";
       st.speed = 1.2;
@@ -1124,7 +1124,7 @@
     var run = function () {
       if (tour !== my || my.i !== 0) return;
       if (my.st) my.st.destroy();
-      var st = new G.Stage(host, it, { onPour: function (k) { captionFor(cap, it, k); } });
+      var st = new G.Stage(host, it, { mute: true, onPour: function (k) { captionFor(cap, it, k); } });
       my.st = st;
       autoPour(st, it, cap, 1.15).then(function () { if (!st.dead) my.tm = setTimeout(run, 2600); });
     };
@@ -1303,7 +1303,18 @@
       $$(".bk.open").forEach(function (c) { c.classList.remove("open"); });
     },
     bookReveal: function (el) { var c = el.closest(".bk"); if (c) c.classList.add("open"); haptic(8); },
-    bookJump: function (el) { var sct = $("#bk-" + el.dataset.id); if (sct) sct.scrollIntoView({ behavior: G.REDUCE ? "auto" : "smooth", block: "start" }); },
+    bookJump: function (el) {
+      var sct = $("#bk-" + el.dataset.id);
+      if (!sct) return;
+      sct.scrollIntoView({ behavior: G.REDUCE ? "auto" : "smooth", block: "start" });
+      /* карточки рисуются лениво и уточняют высоту по ходу прокрутки: дотягиваем до точной позиции */
+      var want = parseFloat(getComputedStyle(sct).scrollMarginTop) || 0, n = 0;
+      clearInterval(app.jumpT);
+      app.jumpT = setInterval(function () {
+        if (++n > 5 || !sct.isConnected) return clearInterval(app.jumpT);
+        if (n > 2 && Math.abs(sct.getBoundingClientRect().top - want) > 16) sct.scrollIntoView({ behavior: "auto", block: "start" });
+      }, 300);
+    },
     tour: function () { startTour(); },
     tourNext: function () { if (tour) tourGo(tour.i + 1); },
     tourBack: function () { if (tour) tourGo(tour.i - 1); },
