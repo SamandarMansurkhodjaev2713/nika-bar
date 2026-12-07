@@ -55,7 +55,7 @@
   window.addEventListener("hashchange", function () { render(); });
   window.addEventListener("scroll", function () { document.body.classList.toggle("scrolled", window.scrollY > 4); }, { passive: true });
 
-  var DEPTH = { home: 0, section: 1, errors: 1, book: 1, study: 2, quiz: 2, results: 3 };
+  var DEPTH = { home: 0, section: 1, errors: 1, book: 1, study: 2, recall: 2, quiz: 2, results: 3 };
   function routeBar() {
     var b = $("#rbar");
     if (!b) { b = document.createElement("div"); b.id = "rbar"; b.className = "rbar"; b.setAttribute("aria-hidden", "true"); document.body.appendChild(b); }
@@ -86,6 +86,7 @@
       switch (route.r) {
         case "section": html = N.SEC[route.a] ? viewSection(route.a) : null; break;
         case "study": html = N.SEC[route.a] ? viewStudy(route.a) : null; break;
+        case "recall": html = viewRecall(route.a); break;
         case "quiz": html = app.session && app.q ? viewQuiz() : null; break;
         case "results": html = app.result ? viewResults() : null; break;
         case "errors": html = viewErrors(); break;
@@ -100,6 +101,7 @@
       if (!opts.keepScroll) window.scrollTo(0, 0);
       if (route.r === "quiz") showQuestion(app.q, { restore: true, first: true });
       if (route.r === "study") mountStudy(route.a);
+      if (route.r === "recall") mountRecall();
       if (route.r === "results") mountResults();
       if (route.r === "home") mountHome(opts.delay || 0);
       if (route.r === "book") mountBook();
@@ -358,7 +360,8 @@
       modeBtn("study", id, "cards", t("study"), t("studyDesc"), null, 4) +
       modeBtn("train", id, "flask", t("train"), t(fresh ? "trainDescNew" : "trainDesc"), B["train:" + id], 5, fresh || !hb) +
       (hb ? modeBtn("build", id, "martini", t("build"), t("buildDesc"), B["build:" + id], 6, !fresh) : "") +
-      modeBtn("exam", id, "seal", t("exam"), t("examDesc"), B["exam:" + id], 7) + "</div>";
+      modeBtn("recall", id, "eye", t("recall"), t("recallDesc"), null, 7) +
+      modeBtn("exam", id, "seal", t("exam"), t("examDesc"), B["exam:" + id], 8) + "</div>";
     h += '<details class="cheat reveal" style="--i:8"><summary><span><b>' + esc(t("cheat")) + "</b><small>" + esc(t("cheatHint")) + "</small></span>" + I("caretDown") + "</summary><ul>" +
       N.CHEAT[id].map(function (p) { return "<li>" + esc(L(p)) + "</li>"; }).join("") + "</ul></details></div>";
     h += '<div><div class="items-head reveal" style="--i:9"><h2 class="h2">' + esc(t("itemsTitle")) + "</h2><span>" + s.items.length + '</span></div><div class="item-list">';
@@ -372,6 +375,54 @@
         '<span class="lvl" aria-hidden="true">' + lv + "</span></button>";
     });
     return h + "</div></div></div>";
+  }
+
+  /* ---------------- устный ответ: вспомнил вслух, открыл, оценил себя ---------------- */
+  function startRecall(sec, ids) {
+    var s = N.SEC[sec];
+    if (!s) return;
+    var list = ids || E.shuffle(s.items.map(function (it) { return it.id; })).sort(function (a, b) { return boxOf(N.BY_ID[a]) - boxOf(N.BY_ID[b]); });
+    app.rc = { sec: sec, list: list, i: 0, shown: false, n: [0, 0, 0], weak: [] };
+    go("#/recall/" + sec);
+  }
+  function viewRecall(sec) {
+    var rc = app.rc, s = N.SEC[sec];
+    if (!rc || !s || rc.sec !== sec) return null;
+    rc.shown = false;
+    var top = '<div class="study-top reveal"><button class="back" data-act="section" data-id="' + sec + '">' + I("arrowLeft") + "<span>" + esc(L(s)) + "</span></button>";
+    if (rc.i >= rc.list.length) {
+      var weak = rc.weak.length;
+      return top + '</div><section class="rc-done"><p class="rc-eye reveal">' + esc(t("recall")) + "</p>" + lines(t("rcDone").split(" "), "d-l") +
+        '<div class="rc-sum reveal" style="--i:2"><div class="ok"><b data-count="' + rc.n[2] + '">0</b><span>' + esc(t("rc2")) + '</span></div><div><b data-count="' + rc.n[1] + '">0</b><span>' + esc(t("rc1")) + '</span></div><div class="bad"><b data-count="' + rc.n[0] + '">0</b><span>' + esc(t("rc0")) + "</span></div></div>" +
+        '<p class="rc-note reveal" style="--i:3">' + esc(t(weak ? "rcNoteWeak" : "rcNoteOk")) + "</p>" +
+        (weak ? '<button class="btn btn-primary btn-block reveal" style="--i:4" data-act="rcAgain">' + esc(t("rcAgain", weak)) + GO() + "</button>" : "") +
+        '<button class="btn ' + (weak ? "btn-line" : "btn-primary") + ' btn-block reveal" style="--i:5" data-act="section" data-id="' + sec + '">' + esc(t("rcBack")) + "</button></section>";
+    }
+    var it = N.BY_ID[rc.list[rc.i]], n = it.tea ? 3 : it.keys.length, slots = "", sub = subOf(it);
+    for (var k = 0; k < n; k++) slots += '<li style="--i:' + k + '"><i></i><span style="width:' + (38 + (k * 29 % 34)) + '%"></span><em></em></li>';
+    return top + '<span class="study-count"><b>' + (rc.i + 1) + "</b> / " + rc.list.length + "</span></div>" +
+      '<div class="rc-prog reveal">' + rc.list.map(function (x, i) { return '<i class="' + (i < rc.i ? "done" : i === rc.i ? "on" : "") + '"></i>'; }).join("") + "</div>" +
+      '<article class="rc reveal" style="--i:1">' +
+      '<div class="stagebox"><div class="niche" id="rcstage"></div><span class="pour-cap" id="rccap"></span></div>' +
+      '<p class="rc-eye">' + esc(t("recall")) + "</p>" +
+      '<div class="rc-q"><div class="iname"><h3>' + esc(L(it)) + "</h3>" + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</div>" +
+      '<p class="rc-ask">' + esc(t(it.tea ? "rcAskTea" : it.y ? "rcAskMl" : "rcAsk", n)) + '</p><ul class="rc-slots" aria-hidden="true">' + slots + "</ul>" +
+      '<button class="btn btn-primary btn-block" data-act="rcShow">' + I("eye") + esc(t("rcShow")) + "</button></div>" +
+      '<div class="rc-a" hidden>' + itemDetailsHTML(it) +
+      '<small class="rc-why">' + esc(t("rcWhy")) + "</small>" +
+      '<div class="rc-rate"><p>' + esc(t("rcHow")) + '</p><div class="rc-btns">' +
+      '<button class="rc-b bad" data-act="rcRate" data-g="0">' + I("xBold") + "<span>" + esc(t("rc0")) + "</span></button>" +
+      '<button class="rc-b mid" data-act="rcRate" data-g="1">' + I("retry") + "<span>" + esc(t("rc1")) + "</span></button>" +
+      '<button class="rc-b ok" data-act="rcRate" data-g="2">' + I("check") + "<span>" + esc(t("rc2")) + "</span></button></div>" +
+      "</div></div></article>";
+  }
+  function mountRecall() {
+    var rc = app.rc, host = $("#rcstage");
+    if (!rc || !host) return;
+    var it = N.BY_ID[rc.list[rc.i]];
+    var st = new G.Stage(host, it, { zoom: false, onPour: function (k) { captionFor($("#rccap"), it, k); } });
+    app.stages.push(st);
+    app.rcStage = st;
   }
 
   /* ---------------- изучение ---------------- */
@@ -1319,6 +1370,31 @@
     tourNext: function () { if (tour) tourGo(tour.i + 1); },
     tourBack: function () { if (tour) tourGo(tour.i - 1); },
     tourSkip: function () { endTour(false); },
+    recall: function (el) { startRecall(el.dataset.id); },
+    rcShow: function () {
+      var rc = app.rc, box = $(".rc");
+      if (!rc || !box || rc.shown) return;
+      rc.shown = true;
+      $(".rc-q", box).hidden = true;
+      var a = $(".rc-a", box);
+      a.hidden = false; a.classList.add("in");
+      var st = app.rcStage;
+      if (st && !st.dead) autoPour(st, N.BY_ID[rc.list[rc.i]], $("#rccap"), 2.4);
+      haptic(8);
+    },
+    rcRate: function (el) {
+      var rc = app.rc;
+      if (!rc || !rc.shown) return;
+      var g = +el.dataset.g, id = rc.list[rc.i];
+      E.selfRate(id, g);
+      rc.n[g]++;
+      if (g < 2) rc.weak.push(id);
+      if (g === 2) Snd.correct(); else Snd.tick();
+      haptic(g === 2 ? 14 : 8);
+      rc.i++; rc.shown = false;
+      render();
+    },
+    rcAgain: function () { var rc = app.rc; if (rc && rc.weak.length) startRecall(rc.sec, rc.weak.slice()); },
     reset: function () { confirmBox(t("reset"), t("resetConfirm"), t("cancel"), t("resetYes"), "resetYes"); },
     resetYes: function () { Store.reset(); closeModal(); render({ keepScroll: true }); }
   };

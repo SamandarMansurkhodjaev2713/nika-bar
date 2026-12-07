@@ -649,6 +649,23 @@
     }
   }
 
+  /* устный ответ: человек сам оценивает себя. 2 = без ошибок, 1 = с ошибками, 0 = не вспомнил */
+  function selfRate(id, g) {
+    var st = Store.item(id), errs = Store.d.errors, now = Date.now();
+    st.t = now;
+    if (g === 2) {
+      st.c++; st.b = Math.min(5, st.b + 1); st.d = now + GAP[st.b];
+      if (errs[id]) { errs[id].fix = (errs[id].fix || 0) + 1; if (errs[id].fix >= 2) delete errs[id]; }
+    } else if (g === 1) {
+      st.b = Math.max(1, Math.min(st.b, 2)); st.d = now + GAP[1];
+    } else {
+      st.w++; st.b = Math.max(0, st.b - 2); st.d = now;
+      var prev = errs[id] || { n: 0 };
+      errs[id] = { n: prev.n + 1, t: now, fix: 0, last: { type: "recall", picked: [], missed: [] } };
+    }
+    Store.save();
+  }
+
   function record(q, ok, detail, s) {
     if (q.type === "where" || q.type === "teaDecaf") {
       if (ok) {
@@ -725,6 +742,6 @@
   N.Engine = {
     shuffle: shuffle, wsample: wsample, clamp: clamp,
     createSession: createSession, current: current, advance: advance, answer: answer, finish: finish,
-    stats: stats, statsFor: statsFor, nextStep: nextStep, markSeen: markSeen, isDue: isDue, CHUNK: CHUNK, canBuild: function (it) { return ELIG.build(it); }, mastery: mastery, numericIngs: numericIngs, WHERE: WHERE
+    selfRate: selfRate, stats: stats, statsFor: statsFor, nextStep: nextStep, markSeen: markSeen, isDue: isDue, CHUNK: CHUNK, canBuild: function (it) { return ELIG.build(it); }, mastery: mastery, numericIngs: numericIngs, WHERE: WHERE
   };
 })();
