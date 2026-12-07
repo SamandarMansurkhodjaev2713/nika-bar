@@ -185,7 +185,25 @@
     if (!cap) return;
     var ing = N.ING[k], a = amountText(entryOf(it, k), k);
     cap.innerHTML = '<i class="sw" style="background:' + ing.c + '"></i><b>' + esc(L(ing)) + "</b>" + (a ? "<span>" + esc(a) + "</span>" : "");
+    clearTimeout(cap._bt);
+    cap.classList.remove("bad");
     cap.classList.add("on");
+  }
+  /* ошибка в конструкторе учит: сразу показываем, где этот ингредиент стоит на самом деле */
+  function whereElse(key, it) {
+    var ing = N.ING[key];
+    var list = ing.x ? [] : N.DRINKS.filter(function (d) { return d.id !== it.id && d.keys.indexOf(key) >= 0; });
+    if (!list.length) return t("wrongNone");
+    var first = L(list[0]), two = list.length > 1 && (first + L(list[1])).length < 26;
+    var names = two ? first + ", " + L(list[1]) : first, rest = list.length - (two ? 2 : 1);
+    return t("wrongFrom", names + (rest > 0 ? " +" + rest : ""));
+  }
+  function captionWrong(cap, it, k) {
+    if (!cap) return;
+    cap.innerHTML = I("xBold", "cap-x") + "<b>" + esc(L(N.ING[k])) + "</b><span>" + esc(whereElse(k, it)) + "</span>";
+    cap.classList.add("on", "bad");
+    clearTimeout(cap._bt);
+    cap._bt = setTimeout(function () { cap.classList.remove("bad"); if (!app.bpending) cap.classList.remove("on"); }, 2800);
   }
   function autoPour(st, it, cap, speed) {
     st.speed = speed || 1.4;
@@ -717,6 +735,7 @@
       q.ui.mistakes++;
       el.classList.add("wrong"); el.disabled = true;
       st.reject();
+      captionWrong($("#bcap"), N.BY_ID[q.item], o.v);
       Snd.wrong(); haptic([30, 40, 30]);
     }
   }

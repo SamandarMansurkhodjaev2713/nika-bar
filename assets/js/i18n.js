@@ -236,6 +236,8 @@
     bookEmpty: { ru: "Ничего не нашлось. Попробуй другое слово.", uz: "Hech narsa topilmadi. Boshqa so'z bilan urinib ko'ring." },
     bookFound: { ru: function (n) { return "Найдено: " + n; }, uz: function (n) { return "Topildi: " + n; } },
     bookNote: { ru: "Истории: общеизвестные факты и легенды о напитках. В техкарту бара они не входят, состав и граммовки взяты из неё.", uz: "Hikoyalar: ichimliklar haqidagi mashhur faktlar va rivoyatlar. Ular bar texkartasiga kirmaydi, tarkib va grammovkalar esa undan olingan." },
+    wrongFrom: { ru: function (n) { return "это из: " + n; }, uz: function (n) { return n + " tarkibidan"; } },
+    wrongNone: { ru: "такого в нашем баре нет", uz: "barimizda bunday narsa yo'q" },
     introSkip: { ru: "Коснись, чтобы войти", uz: "Kirish uchun bosing" },
     dedicNote: { ru: "Каждый бокал здесь налит с любовью", uz: "Bu yerdagi har bir qadah muhabbat bilan quyilgan" },
     footer: {
