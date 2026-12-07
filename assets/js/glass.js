@@ -954,7 +954,7 @@
       return self.tween((st.visc ? 300 : 190) / sp, function (p) { st.tail = p; }, easeIn).then(function () {
         st.el.remove(); st.hl.remove(); st.sh.remove(); self.stream = null; self.$jet.setAttribute("d", "");
         for (var di = 0; di < 2; di++) {
-          var de = self.mk("ellipse", { rx: 1.2 - di * 0.25, ry: 1.9 - di * 0.3, fill: ing.c }, self.$fx);
+          var de = self.mk("ellipse", { rx: 1.2 - di * 0.25, ry: 1.9 - di * 0.3, fill: ing.c, opacity: 0 }, self.$fx);
           self.parts.push({ el: de, x: P.x - 1.2, y: P.y + 3, vx: -7, vy: 10, g: 900, life: 3, kind: "drop", col: ing.c, quiet: true, delay: 0.02 + di * 0.17 });
         }
       });
@@ -987,7 +987,9 @@
       var n = kind === "solid" ? 9 : 1;
       for (var i = 0; i < n; i++) {
         var el = self.mk("g", null, self.$fx);
-        el.innerHTML = kind === "solid" ? '<rect x="-1.2" y="-1.2" width="2.4" height="2.4" rx=".6" fill="' + ing.c + '"/>' : '<ellipse rx="' + (foam ? 7 : 5) + '" ry="' + (foam ? 4.4 : 4) + '" fill="' + (foam ? css(L.col) : ing.c) + '"/>';
+        el.innerHTML = kind === "solid" ? '<rect x="-1.2" y="-1.2" width="2.4" height="2.4" rx=".6" fill="' + ing.c + '"/>' : '<ellipse rx="' + (foam ? 10 : 7) + '" ry="' + (foam ? 6 : 5.4) + '" fill="' + (foam ? css(L.col) : ing.c) + '"/><ellipse cx="-2.4" cy="-1.8" rx="' + (foam ? 3.6 : 2.4) + '" ry="1.3" fill="#fff" opacity="' + (foam ? ".6" : ".42") + '"/>';
+        el.setAttribute("transform", "translate(" + f1(P.x - 2) + " " + f1(P.y + 4) + ")");
+        if (i) el.setAttribute("opacity", "0");
         self.parts.push({ el: el, x: P.x - 2 + (n > 1 ? (Math.random() * 10 - 5) : 0), y: P.y + 4, vx: (Math.random() - 0.5) * 12, vy: 10 + Math.random() * 20, g: 700, kind: "lump", col: ing.c, foam: foam, delay: i * 0.04, life: 4 });
       }
       return self.wait(260 / sp);
