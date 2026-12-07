@@ -779,8 +779,13 @@
       var el = self.mk("g", null, self.$ice);
       el.innerHTML = cubeSVG(c.s, id);
       c.el = el; c.b = el.querySelector(".ice-b"); c.sub = null;
+      c.dy = 0; c.vy = 0; c.wait = 0;
       return c;
     });
+    if (!this.instant && this.opt.iceDrop !== false) {
+      var order = this.ice.slice().sort(function (a, b) { return b.rest - a.rest; });
+      order.forEach(function (c, i) { c.dy = -(c.rest - g.rim + 50 + i * 8); c.wait = 0.25 + i * 0.085; c.spin = (i % 2 ? -1 : 1) * (40 + i * 9); });
+    }
   };
 
   /* --- твины --- */
@@ -1169,6 +1174,7 @@
   SP.fill = function (keys, done) {
     var self = this, was = this.instant;
     this.instant = true;
+    this.ice.forEach(function (c) { c.dy = 0; c.vy = 0; c.wait = 0; });
     keys.forEach(function (k) { self._pour(k, { silent: true }); });
     var p = done ? this.complete(done === "fail" ? false : true) : Promise.resolve();
     return p.then(function () { self.instant = was; });
@@ -1336,7 +1342,18 @@
       var c = this.ice[i];
       var cy = lf > 0.01 ? iceY(c, ys) + Math.sin(t * 1.5 + c.ph) * 0.9 * Math.min(1, this.agit + 0.4) : c.rest;
       var cox = this.vortex > 0.01 ? Math.sin(t * 7.5 + c.ph * 2.3) * rs * 0.2 * this.vortex : 0;
-      c.el.setAttribute("transform", "translate(" + f1(c.x + cox) + " " + f1(cy) + ") rotate(" + f1(c.rot + Math.sin(t * 0.9 + c.ph) * 2.5 + cox * 1.6) + ")");
+      if (c.dy < 0 || c.vy) {
+        if (c.wait > 0) c.wait -= dt;
+        else {
+          c.vy += 1500 * dt; c.dy += c.vy * dt;
+          if (c.dy >= 0) {
+            if (c.vy > 130) { c.vy = -c.vy * 0.26; c.dy = -0.01; if (lf > 0.02) { this.kick(0.12); this.ripple(c.x, ys); } }
+            else { c.vy = 0; c.dy = 0; }
+          }
+        }
+        cy += c.dy; cox += c.dy * 0.02 * (c.spin > 0 ? 1 : -1);
+      }
+      c.el.setAttribute("transform", "translate(" + f1(c.x + cox) + " " + f1(cy) + ") rotate(" + f1(c.rot + Math.sin(t * 0.9 + c.ph) * 2.5 + cox * 1.6 + (c.dy < 0 ? c.dy * c.spin * 0.012 : 0)) + ")");
       var sub = lf > 0.01 && cy > ys - c.s * 0.1;
       if (sub !== c.sub || (sub && col && (now % 6 < 1))) {
         c.sub = sub;

@@ -97,6 +97,7 @@ body[data-route="quiz"] .topbar { display: none; }
 .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .brand-word { font: 800 27px/1 var(--f-d); letter-spacing: .05em; }
 .brand-sub { font-size: 13px; color: var(--tx3); white-space: nowrap; }
+@media (max-width: 356px) { .brand-sub { display: none; } }
 .top-actions { display: flex; align-items: center; gap: 4px; }
 .lang { position: relative; display: flex; height: 40px; }
 .lang button { position: relative; height: 40px; width: 40px; font: 600 13px/1 var(--f); letter-spacing: .08em; color: var(--tx3); transition: color .25s; }
