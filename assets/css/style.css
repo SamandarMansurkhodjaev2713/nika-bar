@@ -392,7 +392,7 @@ body[data-route="quiz"] .topbar { display: none; }
 .stagebox { position: relative; }
 .stagebox .niche { width: 100%; max-width: 240px; margin: 0 auto; aspect-ratio: 240 / 324; }
 .pour-cap {
-  position: absolute; left: 50%; bottom: 10px; z-index: 3;
+  position: absolute; left: 50%; bottom: -12px; z-index: 3;
   display: flex; align-items: center; gap: 8px; max-width: calc(100% - 16px);
   height: 30px; padding: 0 10px; border-radius: var(--r);
   background: rgba(15, 15, 14, .88); border: 1px solid var(--line2);
@@ -504,18 +504,18 @@ body[data-route="quiz"] .topbar { display: none; }
 
 /* --- конструктор --- */
 .build.qcard { gap: 0; }
-.bstage-wrap { position: sticky; top: 56px; z-index: 6; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad) 8px; background: var(--bg); }
+.bstage-wrap { position: sticky; top: 56px; z-index: 6; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad) 14px; background: var(--bg); }
 .bstage-wrap::after { content: ""; position: absolute; left: 0; right: 0; bottom: -16px; height: 16px; background: linear-gradient(var(--bg), rgba(15, 15, 14, 0)); pointer-events: none; }
 .bstage { position: relative; height: min(37vh, 300px); display: flex; justify-content: center; }
 .bstage .niche { height: 100%; aspect-ratio: 240 / 324; }
-.bmeta { position: absolute; right: 0; top: 2px; z-index: 2; display: grid; justify-items: end; gap: 8px; }
+.bmeta { position: absolute; left: 0; top: 2px; z-index: 2; display: grid; justify-items: start; gap: 8px; }
 .bcount { font: 800 36px/.85 var(--f-d); color: var(--tx); }
 .bcount small { font-size: 20px; color: var(--tx3); font-weight: 700; }
 .bsegs { display: flex; gap: 3px; }
 .bsegs i { width: 9px; height: 4px; border-radius: 1px; background: var(--s3); transition: background-color .3s; }
 .bsegs i.on { background: var(--tx); animation: segOn .5s var(--e-spring); }
 @keyframes segOn { 40% { transform: scaleY(2.4); } }
-.bstage .pour-cap { bottom: 10px; }
+.bstage .pour-cap { bottom: -8px; }
 .ready {
   position: absolute; left: 50%; bottom: 10px; z-index: 4;
   display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: var(--r);

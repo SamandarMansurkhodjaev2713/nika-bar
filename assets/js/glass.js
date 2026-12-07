@@ -614,7 +614,47 @@
   /* ---------------- сосуды (точка налива в 0,0) ---------------- */
   var VESSEL_OF = { spirit: "bottle", liqueur: "bottle", vermouth: "bottle", wine: "wine", sparkling: "wine", syrup: "syrup", acid: "syrup", conc: "syrup", albumin: "syrup",
     juice: "carafe", puree: "carafe", milk: "carafe", water: "carafe", coffee: "carafe", soda: "can", tonic: "can", energy: "can", tea: "teapot", jam: "spoon", foam: "spoon", solid: "spoon" };
-  var ANGLE = { bottle: -124, wine: -120, syrup: -122, carafe: -102, can: -112, teapot: -48, cezve: -64, spoon: -34 };
+  var ANGLE = { bottle: -114, wine: -112, syrup: -116, carafe: -101, can: -108, teapot: -48, cezve: -64, spoon: -34 };
+  /* сосуды крупнее бокала не помещаются в кадр, поэтому дальний конец уходит в темноту (маска vm) */
+  var VSCALE = { bottle: 1.36, wine: 1.32, syrup: 1.3, carafe: 1.28, can: 1.3, teapot: 1.3, cezve: 1.55 };
+  /* плотность: сиропы и пюре опускаются на дно, крепкий алкоголь и вино остаются сверху, пока не размешали */
+  var DENS = { syrup: 5, jam: 5, conc: 5, solid: 5, puree: 4, liqueur: 4, coffee: 3, milk: 3, juice: 3, energy: 2, tonic: 2, vermouth: 2, tea: 2, acid: 2, albumin: 2, water: 2, soda: 2, wine: 1, sparkling: 1, spirit: 0 };
+  var BSHAPE = {
+    spirit: { nw: 4.8, sy0: 31, sy1: 50, bw: 14.5, by: 121, ly: 62, lh: 34 },
+    liqueur: { nw: 5, sy0: 27, sy1: 54, bw: 16.5, by: 113, ly: 62, lh: 30 },
+    vermouth: { nw: 4.8, sy0: 30, sy1: 64, bw: 14, by: 123, ly: 74, lh: 30 }
+  };
+  function bPath(nw, y0, sy0, sy1, bw, by, r) {
+    var m = sy1 - sy0, c1 = f1(sy0 + m * 0.42), c2 = f1(sy1 - m * 0.46);
+    return "M" + (-nw) + "," + y0 + " L" + nw + "," + y0 + " L" + nw + "," + sy0 + " C" + nw + "," + c1 + " " + bw + "," + c2 + " " + bw + "," + sy1 +
+      " L" + bw + "," + (by - r) + " Q" + bw + "," + by + " " + (bw - r) + "," + by + " L" + (r - bw) + "," + by + " Q" + (-bw) + "," + by + " " + (-bw) + "," + (by - r) +
+      " L" + (-bw) + "," + sy1 + " C" + (-bw) + "," + c2 + " " + (-nw) + "," + c1 + " " + (-nw) + "," + sy0 + " Z";
+  }
+  /* гейзер: металлический носик, резиновая пробка */
+  function pourerSVG(id) {
+    return '<path d="M-1.3,0 L1.3,0 L2.1,8.4 L-2.1,8.4 Z" fill="url(#' + id + 'ch)"/><path d="M-1.3,.2 L1.3,.2" stroke="#fff" stroke-opacity=".7" stroke-width=".5"/>' +
+      '<rect x="-3.6" y="8" width="7.2" height="2.3" rx=".8" fill="url(#' + id + 'ch)"/>' +
+      '<rect x="-4.9" y="10" width="9.8" height="5.4" rx="1.3" fill="#1B1917"/><rect x="-4.9" y="11.3" width="9.8" height=".8" fill="#fff" opacity=".14"/>';
+  }
+  function bottleSVG(id, ing) {
+    var S = BSHAPE[ing.kind] || BSHAPE.spirit, c = ing.c, C = hex2rgb(c), clear = ing.kind === "spirit";
+    var d = bPath(S.nw, 15, S.sy0, S.sy1, S.bw, S.by, 4.5), di = bPath(S.nw - 0.8, 15.5, S.sy0, S.sy1, S.bw - 0.8, S.by - 0.8, 3.8);
+    var bw = S.bw, ly = S.ly, lh = S.lh, paper = "#EFE9DC", ink = css(shade(C, clear ? 0.5 : 0.82));
+    var glass = clear ? "rgba(225,234,240,.12)" : css(shade(C, 0.35), 0.82);
+    var hx = f1(4.2 - bw);
+    return pourerSVG(id) +
+      '<path d="' + d + '" fill="' + glass + '" stroke="#fff" stroke-opacity=".32" stroke-width=".8"/>' +
+      vLiq(id, '<path d="' + di + '"/>', c, clear ? ".5" : ".88", 0, S.by - 44, S.by - 22) +
+      '<path d="M' + f1(1.5 - bw) + ',' + (S.by - 6) + ' L' + f1(bw - 1.5) + ',' + (S.by - 6) + '" stroke="#fff" stroke-opacity=".2" stroke-width="1.1"/>' +
+      '<rect x="' + f1(-S.nw - 0.5) + '" y="18.5" width="' + f1(S.nw * 2 + 1) + '" height="6.5" fill="' + (clear ? "#BFC5CB" : c) + '" opacity=".92"/>' +
+      '<rect x="' + (-bw) + '" y="' + ly + '" width="' + (bw * 2) + '" height="' + lh + '" fill="' + paper + '"/>' +
+      '<rect x="' + (-bw) + '" y="' + (ly + 2.6) + '" width="' + (bw * 2) + '" height="1.1" fill="' + ink + '"/><rect x="' + (-bw) + '" y="' + (ly + lh - 3.7) + '" width="' + (bw * 2) + '" height="1.1" fill="' + ink + '"/>' +
+      '<circle cx="0" cy="' + (ly + 11) + '" r="4.4" fill="' + ink + '"/><circle cx="0" cy="' + (ly + 11) + '" r="2.8" fill="none" stroke="' + paper + '" stroke-width=".6"/>' +
+      '<rect x="-8" y="' + (ly + 18.5) + '" width="16" height="1.6" fill="#4A463F"/><rect x="-5.5" y="' + (ly + 22) + '" width="11" height="1" fill="#8E887D"/>' +
+      '<path d="' + d + '" fill="url(#' + id + 'vs)"/><path d="M' + (-bw) + ',' + (S.by - 7) + ' Q' + (-bw) + ',' + S.by + ' ' + f1(5 - bw) + ',' + S.by + ' L' + f1(bw - 5) + ',' + S.by + ' Q' + bw + ',' + S.by + ' ' + bw + ',' + (S.by - 7) + '" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>' +
+      '<path d="M' + hx + ',' + (S.sy1 + 3) + ' L' + hx + ',' + (ly - 3) + ' M' + hx + ',' + (ly + lh + 3) + ' L' + hx + ',' + (S.by - 9) + '" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<path d="M-2.6,26.5 L-2.6,' + (S.sy0 + 1) + '" stroke="#fff" stroke-opacity=".34" stroke-width="1.2" stroke-linecap="round"/>';
+  }
   function vesselDefs(id) {
     return '<linearGradient id="' + id + 'ch" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5E636A"/><stop offset=".3" stop-color="#E9ECEF"/><stop offset=".55" stop-color="#8C9299"/><stop offset=".8" stop-color="#F4F6F8"/><stop offset="1" stop-color="#6A7077"/></linearGradient>' +
       '<linearGradient id="' + id + 'cu" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#7A3A1C"/><stop offset=".35" stop-color="#E7A06E"/><stop offset=".6" stop-color="#B8653A"/><stop offset="1" stop-color="#6B3017"/></linearGradient>' +
@@ -629,15 +669,8 @@
   function vesselSVG(type, ing, id) {
     var c = ing.c, C = hex2rgb(c);
     switch (type) {
-      case "bottle": {
-        var tint = ing.kind === "spirit" ? "rgba(225,234,240,.12)" : css(shade(C, 0.35), 0.82);
-        return '<path d="M-1.7,0 L1.7,0 L2.6,10 L-2.6,10 Z" fill="url(#' + id + 'ch)"/><rect x="-5.2" y="9.5" width="10.4" height="5.6" rx="1.2" fill="url(#' + id + 'ch)"/>' +
-          '<path d="M-5,15 L5,15 L5,30 C5,40 15,43 15,54 L15,114 Q15,119 10,119 L-10,119 Q-15,119 -15,114 L-15,54 C-15,43 -5,40 -5,30 Z" fill="' + tint + '" stroke="#fff" stroke-opacity=".3" stroke-width=".8"/>' +
-          vLiq(id, '<path d="M-4.2,15.5 L4.2,15.5 L4.2,30 C4.2,40 14.2,43 14.2,54 L14.2,114 Q14.2,118.2 10,118.2 L-10,118.2 Q-14.2,118.2 -14.2,114 L-14.2,54 C-14.2,43 -4.2,40 -4.2,30 Z"/>', c, ing.kind === "spirit" ? ".55" : ".85", 0, 76, 96) +
-          '<rect x="-15" y="66" width="30" height="30" fill="#ECE6DA"/><rect x="-15" y="71" width="30" height="5" fill="' + c + '"/><rect x="-9" y="81" width="18" height="1.6" fill="#6F6A62"/><rect x="-6" y="86" width="12" height="1.2" fill="#9A948A"/>' +
-          '<path d="M-5,15 L5,15 L5,30 C5,40 15,43 15,54 L15,114 Q15,119 10,119 L-10,119 Q-15,119 -15,114 L-15,54 C-15,43 -5,40 -5,30 Z" fill="url(#' + id + 'vs)"/><path d="M-15,112 Q-15,119 -10,119 L10,119 Q15,119 15,112" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width=".8"/>' +
-          '<path d="M-10.6,56 L-10.6,64 M-10.6,98 L-10.6,112" stroke="#fff" stroke-opacity=".6" stroke-width="1.5" stroke-linecap="round"/><path d="M-2.8,17 L-2.8,31" stroke="#fff" stroke-opacity=".34" stroke-width="1.2" stroke-linecap="round"/>';
-      }
+      case "bottle":
+        return bottleSVG(id, ing);
       case "wine": {
         var foil = ing.kind === "sparkling" ? "#C9B27A" : "#2E2C2A";
         return '<rect x="-4.8" y="0" width="9.6" height="24" rx="1.6" fill="' + foil + '"/><rect x="-4.8" y="18" width="9.6" height="1.4" fill="#000" opacity=".25"/>' +
@@ -737,6 +770,8 @@
       '<radialGradient id="' + id + 'k"><stop class="k0" offset="0" stop-color="#fff" stop-opacity=".55"/><stop class="k1" offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
       '<linearGradient id="' + id + 'jg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="40"><stop class="j0" offset="0" stop-color="#fff" stop-opacity=".8"/><stop class="j1" offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
       '<clipPath id="' + id + 'sc"><path d="M-40,-80 H280 V' + f1(g.rim) + ' H-40 Z"/><ellipse cx="120" cy="' + f1(g.rim + 0.6) + '" rx="' + f1(g.r0) + '" ry="' + f1(g.r0 * g.K) + '"/></clipPath>' +
+      '<linearGradient id="' + id + 'vf" gradientUnits="userSpaceOnUse" x1="238" x2="292" y1="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>' +
+      '<mask id="' + id + 'vm" maskUnits="userSpaceOnUse" x="-200" y="-320" width="720" height="820"><rect x="-200" y="-320" width="720" height="820" fill="url(#' + id + 'vf)"/></mask>' +
       '<clipPath id="' + id + 'rc"><ellipse cx="120" cy="' + f1(g.rim + 0.6) + '" rx="' + f1(g.r0) + '" ry="' + f1(g.r0 * g.K) + '"/></clipPath>' +
       '</defs>' +
       '<g class="st-floor">' + floorSVG(g, id, "url(#" + id + "k)") + '</g>' + saucerSVG(g, id) + '<g class="st-side"></g>' +
@@ -757,7 +792,7 @@
       (g.opaque ? cupRimSVG(g) : frontSVG(g, id)) +
       '<g clip-path="url(#' + id + 'o)"><rect class="st-glint" x="-60" y="0" width="46" height="300" fill="url(#' + id + 'gl)" opacity="0"/></g>' +
       '<g class="st-gfront"></g></g>' +
-      '<g class="st-steam"></g><g class="st-vessel"></g><g class="st-fx"></g>';
+      '<g class="st-steam"></g><g mask="url(#' + id + 'vm)"><g class="st-vessel"></g></g><g class="st-fx"></g>';
     svg.innerHTML = html;
     this.host.appendChild(svg);
     this.svg = svg;
@@ -812,7 +847,12 @@
   SP.vessel = function (type, ing, parent) {
     var el = this.mk("g", { opacity: 0 }, parent || this.$vessel);
     el.innerHTML = vesselSVG(type, ing, this.id);
-    var v = { el: el, x: 0, y: 0, r: 0, sl: 0, liq: el.querySelector(".v-liq") };
+    var v = { el: el, x: 0, y: 0, r: 0, sl: 0, liq: el.querySelector(".v-liq"), sc: VSCALE[type] || 0.82 };
+    if (type === "bottle" || type === "syrup") {
+      v.glg = this.mk("g", { fill: "#fff", "fill-opacity": ".28", stroke: "#fff", "stroke-opacity": ".7", "stroke-width": ".3", opacity: 0 }, el);
+      v.gl = [];
+      for (var gi = 0; gi < 4; gi++) v.gl.push(this.mk("circle", { r: (0.8 + gi * 0.28).toFixed(2) }, v.glg));
+    }
     if (v.liq) { v.px = +v.liq.getAttribute("data-px"); v.a0 = +v.liq.getAttribute("data-a0"); v.a1 = +v.liq.getAttribute("data-a1"); v.pr = null; }
     v.set = function (x, y, r, op, sc) {
       if (v.liq) {
@@ -822,8 +862,21 @@
         var Y = v.px * Math.sin(rad) + a * Math.cos(rad) + Math.sin(performance.now() / 90) * 0.5 * Math.min(1, Math.abs(v.sl));
         v.liq.setAttribute("transform", "rotate(" + f1(-r + v.sl) + ") translate(0 " + f1(Y) + ")");
       }
+      if (v.glg && (v.glug || v._g)) {
+        /* воздух идёт в бутылку навстречу струе */
+        if (v.glug) {
+          var tg = performance.now() / 1000;
+          for (var q = 0; q < v.gl.length; q++) {
+            var u = (tg * 1.5 + q * 0.27) % 1;
+            v.gl[q].setAttribute("cx", f1(Math.sin(u * 9 + q * 2) * 1.6));
+            v.gl[q].setAttribute("cy", f1(26 + u * 30));
+            v.gl[q].setAttribute("opacity", Math.sin(u * Math.PI).toFixed(2));
+          }
+        }
+        if (v.glug !== v._g) { v._g = v.glug; v.glg.setAttribute("opacity", v.glug ? "1" : "0"); }
+      }
       v.x = x; v.y = y; v.r = r;
-      el.setAttribute("transform", "translate(" + f1(x) + " " + f1(y) + ") rotate(" + f1(r) + ") scale(" + (sc || 0.82) + ")");
+      el.setAttribute("transform", "translate(" + f1(x) + " " + f1(y) + ") rotate(" + f1(r) + ") scale(" + (sc || v.sc) + ")");
       el.setAttribute("opacity", op.toFixed(2));
     };
     v.remove = function () { el.remove(); };
@@ -850,7 +903,9 @@
     var ing = N.ING[key];
     var L = { key: key, col: hex2rgb(ing.c), share: this.shareOf(key), cur: 0, alb: ing.kind === "albumin" };
     if (ing.kind === "albumin") L.col = { r: 238, g: 234, b: 222 };
+    L.den = DENS[ing.kind] == null ? 2 : DENS[ing.kind]; L.i = this.layers.length;
     this.layers.push(L);
+    this.lorder = this.layers.slice().sort(function (a, b) { return b.den - a.den || a.i - b.i; });
     if (["sparkling", "soda", "tonic", "energy"].indexOf(ing.kind) >= 0) this.fizz = true;
     return L;
   };
@@ -875,18 +930,27 @@
       var thin = ["spirit", "water", "soda", "tonic", "energy", "sparkling"].indexOf(ing.kind) >= 0;
       var visc = ["syrup", "puree", "conc", "jam"].indexOf(ing.kind) >= 0;
       self.$j0.setAttribute("stop-color", ing.c); self.$j1.setAttribute("stop-color", ing.c);
-      self.stream = { lx: P.lx, visc: visc, glug: vt === "bottle" || vt === "wine" ? 0.11 : 0.03, hit: false, airT: 0,
+      v.glug = true;
+      self.stream = { lx: P.lx, visc: visc, den: DENS[ing.kind] == null ? 2 : DENS[ing.kind], glug: vt === "bottle" || vt === "wine" ? 0.11 : 0.03, hit: false, airT: 0,
         sh: self.mk("path", { fill: "none", stroke: "#000", "stroke-opacity": ".22", "stroke-width": ".9", "stroke-linecap": "round" }, null),
-        c: ing.c, x: P.x, y: P.y + 1, head: 0, tail: 0, w: ing.kind === "syrup" || ing.kind === "acid" || ing.kind === "conc" ? 2.6 : ing.kind === "puree" ? 4.2 : 3.4, el: self.mk("path", { fill: ing.c, "fill-opacity": thin ? ".62" : ".96" }, self.$stream), hl: self.mk("path", { fill: "none", stroke: "#fff", "stroke-opacity": thin ? ".8" : ".5", "stroke-width": ".8", "stroke-linecap": "round" }, self.$stream), blobT: 0, dense: ["syrup", "puree", "conc", "liqueur", "juice"].indexOf(ing.kind) >= 0 };
+        c: ing.c, x: P.x, y: P.y + 1, head: 0, tail: 0, w: ing.kind === "syrup" || ing.kind === "acid" || ing.kind === "conc" ? 3.1 : ing.kind === "puree" ? 4.8 : 4, el: self.mk("path", { fill: ing.c, "fill-opacity": thin ? ".62" : ".96" }, self.$stream), hl: self.mk("path", { fill: "none", stroke: "#fff", "stroke-opacity": thin ? ".8" : ".5", "stroke-width": ".8", "stroke-linecap": "round" }, self.$stream), blobT: 0, dense: ["syrup", "puree", "conc", "liqueur", "juice"].indexOf(ing.kind) >= 0 };
       self.$stream.appendChild(self.stream.sh);
       var lead = visc ? 0.2 : 0.12;
+      var fizzK = ing.kind === "sparkling" ? 0.06 : ing.kind === "soda" || ing.kind === "tonic" || ing.kind === "energy" ? 0.04 : 0;
+      var fizz0 = self.fizzH || 0, ftok = fizzK ? (self.fizzTok = (self.fizzTok || 0) + 1) : 0;
       return self.tween(dur, function (p) {
+        if (fizzK) self.fizzH = Math.max(fizz0 * (1 - p), fizzK * Math.sin(Math.min(1, p * 1.5) * Math.PI / 2));
         self.stream.head = Math.min(1, p / lead);
         L.cur = share * smooth(clamp((p - lead * 0.8) / (1 - lead * 0.8), 0, 1));
         v.set(P.x + Math.sin(p * 24) * 0.4, P.y, ang + Math.sin(p * 17) * 1.3, 1);
       }, linear);
     }).then(function () {
       var st = self.stream;
+      v.glug = false; v.set(v.x, v.y, v.r, 1);
+      if (self.fizzH) {
+        var fh = self.fizzH, ft = self.fizzTok;
+        self.tween(1500, function (p) { if (self.fizzTok === ft) self.fizzH = fh * (1 - p) * (1 - p); }, linear);
+      }
       return self.tween((st.visc ? 300 : 190) / sp, function (p) { st.tail = p; }, easeIn).then(function () {
         st.el.remove(); st.hl.remove(); st.sh.remove(); self.stream = null; self.$jet.setAttribute("d", "");
         for (var di = 0; di < 2; di++) {
@@ -915,9 +979,9 @@
     Snd.tick();
     return this.tween(440 / sp, function (p) {
       var e = easeOutExpo(p);
-      v.set(lerp(P.x + 90, P.x, e), lerp(P.y - 60, P.y, e), lerp(10, -4, easeBack(p)), Math.min(1, p * 2.4), 0.9);
+      v.set(lerp(P.x + 90, P.x, e), lerp(P.y - 60, P.y, e), lerp(10, -4, easeBack(p)), Math.min(1, p * 2.4), 1.2);
     }, linear).then(function () {
-      return self.tween(280 / sp, function (p) { v.set(P.x, P.y, lerp(-4, ANGLE.spoon, easeBack(p)), 1, 0.9); }, smooth);
+      return self.tween(280 / sp, function (p) { v.set(P.x, P.y, lerp(-4, ANGLE.spoon, easeBack(p)), 1, 1.2); }, smooth);
     }).then(function () {
       for (var li = 0; li < loads.length; li++) loads[li].setAttribute("opacity", "0");
       var n = kind === "solid" ? 9 : 1;
@@ -929,7 +993,7 @@
       return self.wait(260 / sp);
     }).then(function () {
       self.tween(380 / sp, function (p) {
-        v.set(lerp(P.x, P.x + 96, easeIn(p)), lerp(P.y, P.y - 70, easeIn(p)), lerp(ANGLE.spoon, 6, easeOut(p)), 1 - smooth(p), 0.9);
+        v.set(lerp(P.x, P.x + 96, easeIn(p)), lerp(P.y, P.y - 70, easeIn(p)), lerp(ANGLE.spoon, 6, easeOut(p)), 1 - smooth(p), 1.2);
       }, linear).then(function () { v.remove(); });
       return self.tween(700 / sp, function (p) { L.cur = L.share * smooth(p); });
     });
@@ -942,7 +1006,7 @@
     if (this.instant) { if (isDye) this.tint = Math.min(0.55, this.tint + 0.55); return Promise.resolve(); }
     var v = this.vessel("dropper", ing), x = 124, y0 = g.rim - 22;
     var bulb = v.el.querySelector(".bulb");
-    var chain = this.tween(380 / sp, function (p) { v.set(lerp(x + 60, x, easeOutExpo(p)), lerp(y0 - 50, y0, easeOutExpo(p)), 0, Math.min(1, p * 2), 1); }, linear);
+    var chain = this.tween(380 / sp, function (p) { v.set(lerp(x + 60, x, easeOutExpo(p)), lerp(y0 - 50, y0, easeOutExpo(p)), 0, Math.min(1, p * 2), 1.3); }, linear);
     for (var i = 0; i < n; i++) {
       chain = chain.then(function () {
         return self.tween(220 / sp, function (p) {
@@ -956,7 +1020,7 @@
       });
     }
     return chain.then(function () {
-      return self.tween(320 / sp, function (p) { v.set(lerp(x, x + 60, easeIn(p)), lerp(y0, y0 - 50, easeIn(p)), 0, 1 - p, 1); }, linear);
+      return self.tween(320 / sp, function (p) { v.set(lerp(x, x + 60, easeIn(p)), lerp(y0, y0 - 50, easeIn(p)), 0, 1 - p, 1.3); }, linear);
     }).then(function () { v.remove(); });
   };
 
@@ -1158,7 +1222,7 @@
 
   /* --- облако цвета в напитке --- */
   var bid = 0;
-  SP.blob = function (x, y, col, swirl) {
+  SP.blob = function (x, y, col, swirl, dk) {
     if (this.blobs.length > 12) return;
     var gid = this.id + "bl" + (++bid);
     var grad = this.mk("radialGradient", { id: gid }, this.svg.querySelector("defs"));
@@ -1166,7 +1230,7 @@
     this.mk("stop", { offset: ".55", "stop-color": css(col), "stop-opacity": ".4" }, grad);
     this.mk("stop", { offset: "1", "stop-color": css(col), "stop-opacity": "0" }, grad);
     var el = this.mk("ellipse", { cx: x, cy: y, rx: 4, ry: 3, fill: "url(#" + gid + ")" }, this.$blobs);
-    var g = this.g, depth = (g.bot - y) * (swirl ? 0.25 : 0.55 + Math.random() * 0.3);
+    var g = this.g, depth = (g.bot - y) * (swirl ? 0.25 : dk != null ? dk * (0.82 + Math.random() * 0.22) : 0.55 + Math.random() * 0.3);
     this.blobs.push({ el: el, grad: grad, x: x, y0: y, y1: y + depth, dx: (Math.random() * 2 - 1) * 14, r0: 4, r1: 14 + Math.random() * 14, life: swirl ? 1.2 : 1.7, max: swirl ? 1.2 : 1.7, ph: Math.random() * 6, swirl: swirl });
   };
 
@@ -1192,15 +1256,16 @@
     var target = this.final || avg;
     var span = Math.max(1, g.bot - ytop);
     {
-      var cum = 0, bounds = [];
-      for (i = 0; i < this.layers.length; i++) {
-        var L = this.layers[i];
+      var cum = 0, bounds = [], LS = this.lorder || this.layers;
+      for (i = 0; i < LS.length; i++) {
+        var L = LS[i];
         if (L.cur <= 0.0005) continue;
         var y0 = yAt(g, cum); cum += L.cur; var y1 = yAt(g, cum);
         var c = lerpC(L.col, target, this.mixM);
         bounds.push({ top: (y1 - ytop) / span, bot: (y0 - ytop) / span, c: c });
       }
       bounds.reverse();
+      this._topC = bounds.length ? bounds[0].c : null;
       var soft = 0.06;
       for (i = 0; i < bounds.length; i++) {
         var B = bounds[i], cc = css(B.c);
@@ -1256,7 +1321,7 @@
     this.wv += wacc * dt; this.wob += this.wv * dt;
     this.$glass.setAttribute("transform", Math.abs(this.wob) > 0.001 ? "rotate(" + (this.wob * 4).toFixed(2) + " 120 " + f1(g.floor) + ")" : "");
 
-    var lf = this.liqF(), ff = this.foamF();
+    var lf = this.liqF(), ff = this.foamF() + (this.fizzH || 0);
     var ys = yAt(g, lf), rs = rAt(g, ys);
     var tilt = this.tilt * rs * 0.1, rip = 0.18 + this.agit * 1.3, ph = t * 3.2;
     var col = null;
@@ -1278,7 +1343,7 @@
         var bo = bodyOpacity(col, cl / lf).toFixed(2);
         if (bo !== this._bo) { this._bo = bo; this.$body.setAttribute("opacity", bo); this.$surf.setAttribute("fill-opacity", surfOpacity(+bo).toFixed(2)); }
       }
-      var top = g.opaque ? { r: 176, g: 124, b: 78 } : lighten(col, 0.3);
+      var top = g.opaque ? { r: 176, g: 124, b: 78 } : lighten(this._topC ? lerpC(this._topC, col, 0.4) : col, 0.3);
       if (g.opaque) {
         var cof = this.layers.some(function (l) { return N.ING[l.key].kind === "coffee"; });
         top = cof ? (this.done ? { r: 176, g: 124, b: 78 } : shade(col, 0.9)) : lighten(col, 0.1);
@@ -1316,7 +1381,7 @@
       this.$glow.setAttribute("opacity", "0"); this.$spec.setAttribute("opacity", "0"); this.$mousse.setAttribute("opacity", "0");
     }
     if (ff > 0.002) {
-      var yf = yAt(g, lf + ff), fc = this.foamL[this.foamL.length - 1].col;
+      var yf = yAt(g, lf + ff), fc = this.foamL.length ? this.foamL[this.foamL.length - 1].col : lighten(col || WHITE, 0.78);
       if (this.foamL.length > 1) fc = mixC(this.foamL.map(function (l) { return { c: l.col, w: l.cur }; }));
       this.$foam.setAttribute("d", foamD(g, yf, ys, tilt));
       this.$foam.setAttribute("fill", css(shade(fc, 0.9)));
@@ -1462,7 +1527,7 @@
         this.agit = Math.max(this.agit, 0.7);
         if (Math.random() < dt * (st.visc ? 5 : 16)) this.splash(st.lx, yi, st.c);
         st.blobT += dt;
-        if (lf > 0.05 && st.blobT > 0.16) { st.blobT = 0; this.blob(st.lx + (Math.random() * 6 - 3), yi + 3, hex2rgb(st.c)); }
+        if (lf > 0.05 && st.blobT > 0.16) { st.blobT = 0; this.blob(st.lx + (Math.random() * 6 - 3), yi + 3, hex2rgb(st.c), false, st.den >= 4 ? 0.92 : st.den <= 1 ? 0.22 : 0.6); }
         if (Math.random() < dt * 5) this.ripple(st.lx, yi);
         var D = Math.min((g.bot - ys) * 0.78, 16 + lf * 46);
         if (lf > 0.03 && D > 4 && !g.opaque) {

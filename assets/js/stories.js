@@ -29,8 +29,8 @@
       "Зевс правил миром с вершины Олимпа, а молнии для него ковали циклопы. Боги пили нектар и потому не старели. Наш Зевс тоже не для робких: тёмный и крепкий, чёрная смородина, какао, бобы тонка и персик, тот самый «нектар».",
       "Zevs dunyoni Olimp cho'qqisidan boshqargan, chaqmoqlarini esa sikloplar yasab bergan. Xudolar nektar ichgani uchun qarimagan. Bizning Zevs ham qo'rqoqlar uchun emas: to'q va kuchli, qora smorodina, kakao, tonka va shaftoli, o'sha «nektar»."),
     skifos: S(
-      "Из скифоса, глубокой чаши с двумя ручками, греки пили на пирах-симпосиях, где спорили о философии до рассвета. Вино они всегда разбавляли водой: пить неразбавленное считалось варварством. Наш Скифос подаётся в такой же чаше: красное вино с тимьяном, бренди и малина.",
-      "Skifosdan, ikki dastali chuqur kosadan, yunonlar tong otguncha falsafa haqida bahslashadigan simposion bazmlarida ichishgan. Vinoni doim suv bilan suyultirishgan: suyultirilmaganini ichish varvarlik sanalgan. Bizning Skifos xuddi shunday kosada beriladi: tog'jambilli qizil vino, brendi va malina."),
+      "Из скифоса, глубокой чаши с двумя ручками, греки пили на пирах-симпосиях, где спорили о философии до рассвета. Вино они всегда разбавляли водой: пить неразбавленное считалось варварством. Наш Скифос из того же мира: красное вино с тимьяном, бренди и малина.",
+      "Skifosdan, ikki dastali chuqur kosadan, yunonlar tong otguncha falsafa haqida bahslashadigan simposion bazmlarida ichishgan. Vinoni doim suv bilan suyultirishgan: suyultirilmaganini ichish varvarlik sanalgan. Bizning Skifos ham o'sha dunyodan: tog'jambilli qizil vino, brendi va malina."),
     ikram: S(
       "Икрам по-турецки «угощение». На Востоке гостя не спрашивают, голоден ли он: ему просто несут лучшее, что есть в доме. Поэтому Икрам самый щедрый коктейль карты: восемь ингредиентов и целый сад во вкусе, жасмин, алоэ и зелёное яблоко.",
       "Ikram turkchada «siylov». Sharqda mehmondan qorni ochmi deb so'rashmaydi: unga shunchaki uydagi eng yaxshisini olib kelishadi. Shuning uchun Ikram kartadagi eng saxiy kokteyl: sakkiz ingredient va ta'mida butun bir bog', yasmin, aloe va yashil olma."),
@@ -91,8 +91,8 @@
 
     /* V. Авторский чай */
     icedAloeApple: S(
-      "Ганпаудер, «порох»: листья этого китайского чая скручены в тугие шарики, похожие на старинную дробь, а в воде они раскрываются, как маленькие цветы. Мы подаём его холодным, с зелёным яблоком, мёдом алоэ и холодком эвкалипта. Чай, который освежает лучше лимонада.",
-      "Ganpauder, «porox»: bu Xitoy choyining barglari qadimgi sochma o'qqa o'xshash zich sharchalarga o'ralgan, suvda esa mitti gullardek ochiladi. Biz uni sovuq holda, yashil olma, aloe asali va evkalipt salqinligi bilan beramiz. Limonaddan ham yaxshiroq tetiklashtiradigan choy."),
+      "Ганпаудер, «порох»: листья этого китайского чая скручены в тугие шарики, похожие на старинную дробь, а в воде они раскрываются, как маленькие цветы. Мы подаём его холодным, с яблоком, мёдом алоэ и холодком эвкалипта. Чай, который освежает лучше лимонада.",
+      "Ganpauder, «porox»: bu Xitoy choyining barglari qadimgi sochma o'qqa o'xshash zich sharchalarga o'ralgan, suvda esa mitti gullardek ochiladi. Biz uni sovuq holda, olma, aloe asali va evkalipt salqinligi bilan beramiz. Limonaddan ham yaxshiroq tetiklashtiradigan choy."),
     puerhGingerPom: S(
       "Пуэр веками везли из Юньнани в Тибет по Чайно-конному пути: его прессовали в плотные «блины», и в дороге чай только взрослел, как хорошее вино. Плитками пуэра даже платили вместо денег. Здесь он с имбирём, горной мятой и рубиновым каркаде: согревает с первого глотка.",
       "Puerni asrlar davomida Yunnandan Tibetga Choy-ot yo'li bo'ylab tashishgan: uni zich «kulcha» qilib presslashgan va yo'lda choy yaxshi vino kabi yetilgan. Puer plitkalari bilan hatto pul o'rnida to'lashgan. Bu yerda u zanjabil, tog' yalpizi va yoqutdek karkade bilan: birinchi qultumdan isitadi."),
