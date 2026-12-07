@@ -724,6 +724,14 @@
   function smooth(p) { return p * p * (3 - 2 * p); }
 
   /* ---------------- сцена ---------------- */
+  /* наклон телефона наклоняет жидкость (там, где браузер отдаёт датчик без запроса разрешения) */
+  var GTILT = 0;
+  if (window.DeviceOrientationEvent && !REDUCE) {
+    window.addEventListener("deviceorientation", function (e) {
+      if (e.gamma == null) return;
+      GTILT += (clamp(-e.gamma / 38, -1, 1) * 0.8 - GTILT) * 0.18;
+    }, { passive: true });
+  }
   var sid = 0;
   var NOP = function () {};
   var MUTE = { tick: NOP, pour: NOP, drop: NOP, mix: NOP, clink: NOP, complete: NOP, correct: NOP, wrong: NOP };
@@ -747,6 +755,17 @@
     this.loop = this.loop.bind(this);
     this.raf = requestAnimationFrame(this.loop);
     this.visHandler = function () { if (!document.hidden && !self.dead) self.last = performance.now(); };
+    /* бокал живой: касание качает его, движение пальца или мыши плещет жидкость */
+    this.ptrDown = function (e) { self.px = e.clientX; if (!self.instant && self.liqF() > 0.02) { self.kick(0.3); self.wv += (e.clientX > host.getBoundingClientRect().left + host.clientWidth / 2 ? -1 : 1) * 0.22; } };
+    this.ptrMove = function (e) {
+      if (self.px != null && !self.instant) { var dx = e.clientX - self.px; if (dx) { self.tv += clamp(dx, -16, 16) * 0.012; self.agit = Math.min(1.1, self.agit + Math.abs(dx) * 0.006); } }
+      self.px = e.clientX;
+    };
+    this.ptrEnd = function () { self.px = null; };
+    host.addEventListener("pointerdown", this.ptrDown, { passive: true });
+    host.addEventListener("pointermove", this.ptrMove, { passive: true });
+    host.addEventListener("pointerleave", this.ptrEnd, { passive: true });
+    host.addEventListener("pointercancel", this.ptrEnd, { passive: true });
     document.addEventListener("visibilitychange", this.visHandler);
     if (window.IntersectionObserver) {
       this.io = new IntersectionObserver(function (en) { self.off = !en[en.length - 1].isIntersecting; });
@@ -1318,7 +1337,7 @@
     if (this.off) { this.raf = requestAnimationFrame(this.loop); return; }
 
     /* плеск: пружина наклона поверхности, затухание ряби */
-    var acc = -70 * this.tilt - 5 * this.tv;
+    var acc = -70 * (this.tilt - GTILT) - 5 * this.tv;
     this.tv += acc * dt; this.tilt += this.tv * dt;
     this.tilt = clamp(this.tilt, -1, 1);
     this.agit += (0 - this.agit) * Math.min(1, dt * 1.4);
@@ -1328,7 +1347,7 @@
 
     var lf = this.liqF(), ff = this.foamF() + (this.fizzH || 0);
     var ys = yAt(g, lf), rs = rAt(g, ys);
-    var tilt = this.tilt * rs * 0.1, rip = 0.18 + this.agit * 1.3, ph = t * 3.2;
+    var tilt = this.tilt * rs * 0.13, rip = 0.18 + this.agit * 1.3, ph = t * 3.2;
     var col = null;
     if (lf > 0.002) {
       var ld = liquidD(g, ys, tilt, rip, ph);
@@ -1618,6 +1637,8 @@
     this.dead = true;
     cancelAnimationFrame(this.raf);
     document.removeEventListener("visibilitychange", this.visHandler);
+    this.host.removeEventListener("pointerdown", this.ptrDown); this.host.removeEventListener("pointermove", this.ptrMove);
+    this.host.removeEventListener("pointerleave", this.ptrEnd); this.host.removeEventListener("pointercancel", this.ptrEnd);
     if (this.io) this.io.disconnect();
     this.tweens.forEach(function (tw) { tw.res(); });
     this.tweens = [];
