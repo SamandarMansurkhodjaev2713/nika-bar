@@ -559,7 +559,11 @@
         '<div class="q-actions"><button class="btn btn-primary" data-act="introNext">' + esc(t("introNext")) + GO() + "</button></div>";
     }
     if (q.mode === "build") return buildHTML(q, it, over);
-    var h = '<div class="qcard">' + over + '<h2 class="q-prompt">' + promptHTML(q) + "</h2>";
+    /* бокал рядом с вопросом: название связывается с видом. Не показываем там, где он выдал бы ответ, и на экзамене */
+    var vis = it && !q.exam && ["pickDrink", "teaByDesc", "where", "teaDecaf"].indexOf(q.type) < 0;
+    var h = '<div class="qcard">' + over + (vis
+      ? '<div class="q-top"><h2 class="q-prompt">' + promptHTML(q) + '</h2><div class="q-glass" aria-hidden="true">' + G.mini(it) + "</div></div>"
+      : '<h2 class="q-prompt">' + promptHTML(q) + "</h2>");
     if (q.type === "pickDrink") {
       h += '<div class="q-recipe">' + it.ing.map(function (e) { return '<span style="--c:' + N.ING[e.k].c + '">' + (q.exam ? "" : "<i></i>") + esc(ingMain(e.k)) + "</span>"; }).join("") + "</div>";
     }
